@@ -75,7 +75,7 @@ Gun_StopAim:
 | `zoom.mode` | 미지정 | 확대 활성화 시 `SLOWNESS` 또는 `FOV_EFFECT` 명시 필수 |
 | `zoom.slowness-amplifier` | `2` | SLOWNESS 전용 정수 `[0, 5]`. 2는 Slowness III이며 광학 3배 아님 |
 | `zoom.fov-factor` | `0.65` | 유한 숫자 `[0.55, 1]`. 다른 FOV 영향이 없고 지상·FOV 효과 100%일 때 목표 시야 계수 |
-| `zoom.magnification` | 미지정 | `FOV_EFFECT` 전용 유한 숫자 `[1, 10]`. `zoom.fov-factor` 대신 지정 |
+| `zoom.magnification` | 미지정 | `FOV_EFFECT` 전용 숫자 `1.00`~`10.00`. `1.35` 같은 소수 배율도 사용할 수 있습니다. `zoom.fov-factor` 대신 지정합니다. |
 | `zoom.level` | 미지원 | 배율은 `zoom.magnification` 사용 |
 | `trigger` | 미지원 | 조준은 MagicSpells의 `left-click-cast-item` 사용 |
 
@@ -181,6 +181,8 @@ scope:
 
 표시용 핫바 데이터는 조준한 플레이어에게만 보냅니다. 실제 총기와 방어구는 그대로입니다. 핫바를 바꾸면 이전 슬롯의 표시가 복원되고, 인벤토리 상호작용이나 게임 모드 변경 시 조준을 해제합니다.
 
+조준 중인 총기를 계속 들고 있으면 서버가 인벤토리를 갱신해도 스코프가 유지됩니다. Minecraft Java는 기본 십자선을 별도로 그립니다. 조준 중에만 숨기려면 클라이언트에서 HUD 표시를 제어해야 합니다.
+
 ## 선택 FOV 확대
 
 ![Minecraft 1.21.11에서 같은 표적을 1배부터 10배까지 촬영한 화면](../media/scope-zoom-comparison.jpg)
@@ -197,10 +199,10 @@ scope:
 zoom:
   enabled: true
   mode: FOV_EFFECT
-  magnification: 8
+  magnification: 8.25
 ```
 
-`magnification`과 기존 `fov-factor` 중 하나를 지정하세요.
+`magnification`에는 따옴표 없이 숫자를 넣으세요. `1.00`은 평소 시야각, `1.35`는 약한 확대입니다. `magnification`과 기존 `fov-factor` 중 하나를 지정하세요.
 
 | 스코프 | `scope.texture` | `zoom.magnification` 예시 |
 | --- | --- | --- |
@@ -211,6 +213,8 @@ zoom:
 지상에서 다른 FOV 변화가 없고 클라이언트의 FOV 효과가 **100%**라면 시야각에 `1 / magnification`을 적용합니다. 화면 속 표적 크기는 플레이어의 기본 FOV에 따라 달라집니다. FOV 효과가 **0%**면 스코프 이미지는 표시되고 시야각은 그대로입니다.
 
 Paper 어댑터는 실제 abilities를 복제한 후 기본 게임의 FOV 식 `(movementAttribute / packetWalkingSpeed + 1) / 2`에 맞춰 송신 패킷의 walking-speed 필드를 계산합니다. 강한 줌에는 음수도 사용하고, 정확히 2배인 경우에는 가까운 유한 값으로 보냅니다. 서버에 적용된 실제 이동속도와 abilities는 그대로이며, 조준 해제 시 현재 서버 값으로 복원합니다.
+
+1배 스코프는 평소 시야각을 유지합니다. 조준을 켜거나 끌 때 이동속성 값과 FOV 보정 값을 클라이언트에 함께 보내므로 조준 감속만큼 시야각이 튀지 않습니다. 달리기 같은 기본 시야각 효과는 계속 적용됩니다.
 
 ## 좌클릭과 탄퍼짐의 한계
 

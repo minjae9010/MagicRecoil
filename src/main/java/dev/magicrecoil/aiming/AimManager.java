@@ -139,7 +139,8 @@ public final class AimManager implements Listener {
             if (session.settings.zoomMode() == AimSettings.ZoomMode.SLOWNESS) {
                 zoom.clear(player); slownessZoom.zoom(player, session.settings.slownessAmplifier());
             } else {
-                slownessZoom.clear(player); zoom.zoom(player, session.settings.fovFactor());
+                slownessZoom.clear(player);
+                zoom.zoom(player, session.settings.fovFactor(), session.settings.movementSpeedMultiplier());
             }
         } else { zoom.clear(player); slownessZoom.clear(player); }
         if (matches && session.settings.scopeTexture() != null) scope.show(player, session.slot, session.settings.scopeTexture());
@@ -148,12 +149,12 @@ public final class AimManager implements Listener {
 
     private void clearEffects(Player player) {
         try {
-            zoom.clear(player);
-            slownessZoom.clear(player);
             var speed = movementAttribute.apply(player);
             if (speed != null && speed.getModifier(SPEED_KEY) != null) speed.removeModifier(SPEED_KEY);
+            slownessZoom.clear(player);
         } finally {
-            scope.clear(player.getUniqueId());
+            try { zoom.clear(player); }
+            finally { scope.clear(player.getUniqueId()); }
         }
     }
 

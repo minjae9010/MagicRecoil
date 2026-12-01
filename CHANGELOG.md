@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.0-alpha.6 — 2026-12-01
+
+- Stabilize 1× aiming transitions by synchronizing movement and FOV updates. Configured ADS slowdown still applies.
+- Preserve the active scope during server inventory updates, including firing-related refreshes.
+- Document decimal `zoom.magnification` values such as `1.35` and `8.25`.
+
 ## 0.3.0-alpha.5 — 2026-12-01
 
 - Add per-weapon BeamHitSpell spread for aimed, unaimed, and moving shots, plus an optional per-shot target limit.

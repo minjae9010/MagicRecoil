@@ -75,7 +75,7 @@ The binding uses MagicSpells' normal spellbook/permission checks, `hardCast`, co
 | `zoom.mode` | Unset | Explicit `SLOWNESS` or `FOV_EFFECT` when zoom is enabled |
 | `zoom.slowness-amplifier` | `2` | Integer `[0, 5]`, SLOWNESS only; 2 means Slowness III, not optical 3x |
 | `zoom.fov-factor` | `0.65` | Finite number `[0.55, 1]`, target FOV factor at 100% FOV Effects, grounded and without other FOV effects |
-| `zoom.magnification` | Unset | Finite number `[1, 10]` for `FOV_EFFECT`, used in place of `zoom.fov-factor` |
+| `zoom.magnification` | Unset | Numeric magnification from `1.00` to `10.00` for `FOV_EFFECT`. Decimal values such as `1.35` are supported. Use this setting in place of `zoom.fov-factor`. |
 | `zoom.level` | Unsupported | Use `zoom.magnification` to set a zoom ratio |
 | `trigger` | Unsupported | Use MagicSpells' `left-click-cast-item` for ADS |
 
@@ -181,6 +181,8 @@ For your own PNG at `assets/myguns/textures/optics/rifle.png`, set `scope.textur
 
 The overlay uses a private hotbar view. The real hand item and armor slots stay intact. On hotbar switches it restores the original slot. On inventory interaction or game mode changes, the scoped session ends.
 
+Server inventory updates preserve the overlay while the scoped gun is still held. Minecraft Java draws its default crosshair separately. Hiding it only during ADS requires client-side HUD control.
+
 ## Optional FOV zoom
 
 ![Minecraft 1.21.11 captures of the same target at every integer setting from 1× to 10×](../media/scope-zoom-comparison.jpg)
@@ -197,10 +199,10 @@ scope:
 zoom:
   enabled: true
   mode: FOV_EFFECT
-  magnification: 8
+  magnification: 8.25
 ```
 
-Choose one of `magnification` or the legacy `fov-factor`. For example:
+Enter `magnification` as an unquoted YAML number. Use `1.00` for the normal FOV, or a decimal such as `1.35` for a small increase. Choose one of `magnification` or the legacy `fov-factor`.
 
 | Scope | `scope.texture` | `zoom.magnification` |
 | --- | --- | --- |
@@ -211,6 +213,8 @@ Choose one of `magnification` or the legacy `fov-factor`. For example:
 At client FOV Effects **100%**, on the ground and with other FOV influences absent, the target FOV factor is `1 / magnification`. The apparent size of a target still depends on the player's base FOV. At **0%** the FOV stays at its unscoped value while the scope artwork remains visible.
 
 The Paper adapter copies the player's current abilities and adjusts the outgoing walking-speed field used by the vanilla FOV formula `(movementAttribute / packetWalkingSpeed + 1) / 2`. Stronger zoom uses a signed, finite packet value. The exact 2x point uses a nearby finite value. The player's actual movement speed and abilities remain intact. ADS cleanup restores the current server abilities.
+
+At 1× the scope keeps the normal field of view. The adapter compensates for the configured ADS slowdown and synchronizes the client movement attribute and abilities together when aim starts or ends. Vanilla FOV effects such as sprinting still apply.
 
 ## Left-click and spread limits
 

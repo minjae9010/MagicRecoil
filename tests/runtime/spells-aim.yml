@@ -195,3 +195,17 @@ Magnified_Aim:
     enabled: true
     mode: FOV_EFFECT
     magnification: 8
+
+Neutral_Aim:
+  spell-class: dev.magicrecoil.spells.AimSpell
+  always-granted: true
+  left-click-cast-item: stone_hoe
+  cooldown: 0.25
+  movement-speed-multiplier: 0.4
+  recoil-spells: [ADS_Recoil]
+  scope:
+    texture: magicrecoil:scope/red_dot
+  zoom:
+    enabled: true
+    mode: FOV_EFFECT
+    magnification: 1

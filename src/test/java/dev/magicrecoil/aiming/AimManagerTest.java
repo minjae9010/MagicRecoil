@@ -178,7 +178,7 @@ class AimManagerTest {
             var zoom = mock(ZoomAdapter.class);
             var manager = new AimManager(f.plugin, p -> f.speed, zoom);
             manager.cast(f.player, "aim", settings("zoom:\n  enabled: true\n  mode: FOV_EFFECT\n  fov-factor: 0.7"));
-            verify(zoom).zoom(f.player, 0.7);
+            verify(zoom).zoom(f.player, 0.7, 0.65);
             manager.stop(f.player.getUniqueId()); verify(zoom, atLeastOnce()).clear(f.player);
             assertEquals(0, manager.activePlayers()); assertFalse(f.modifiers.containsKey(SPEED));
         }

@@ -67,6 +67,10 @@ public final class RuntimeProbe extends JavaPlugin implements Listener {
         if (args.length != 2) return false;
         var player = Bukkit.getPlayerExact(args[1]);
         if (player == null) return false;
+        if (args[0].equals("invsync")) {
+            player.updateInventory();
+            return true;
+        }
         if (args[0].equals("aim")) {
             var plugin = MagicRecoilPlugin.instance();
             var ammo = com.nisovin.magicspells.MagicSpells.getVariableManager().getVariable("Paimon");

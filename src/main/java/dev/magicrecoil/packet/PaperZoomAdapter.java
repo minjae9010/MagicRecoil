@@ -11,36 +11,48 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Sends a player-private FOV adjustment using a copy of the current server abilities. */
 public final class PaperZoomAdapter implements ZoomAdapter {
     private static final double MIN_ABSOLUTE_MOVEMENT_RATIO = 0.0001;
-    private final Set<UUID> scoped = new HashSet<>();
-    private final Method getHandle, getAbilities, send;
+    private final Map<UUID, Double> scoped = new HashMap<>();
+    private final Method getHandle, getAbilities, getAttribute, send;
+    private final Object movementSpeed;
     private final Field connection, walkingSpeed;
     private final Field[] abilityFields;
-    private final Constructor<?> newAbilities, newPacket;
+    private final Constructor<?> newAbilities, newPacket, newAttributePacket, newBundle;
 
     public static ZoomAdapter create() {
         try {
             Class<?> server = Bukkit.getServer().getClass();
             ClassLoader loader = server.getClassLoader();
-            return new PaperZoomAdapter(Class.forName(server.getPackageName() + ".entity.CraftPlayer", false, loader),
-                    Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket", false, loader),
-                    Class.forName("net.minecraft.network.protocol.Packet", false, loader));
+            String protocol = "net.minecraft.network.protocol.game.";
+            Object movement = loader.loadClass("net.minecraft.world.entity.ai.attributes.Attributes")
+                    .getField("MOVEMENT_SPEED").get(null);
+            return new PaperZoomAdapter(loader.loadClass(server.getPackageName() + ".entity.CraftPlayer"),
+                    loader.loadClass(protocol + "ClientboundPlayerAbilitiesPacket"),
+                    loader.loadClass("net.minecraft.network.protocol.Packet"),
+                    loader.loadClass("net.minecraft.core.Holder"), movement,
+                    loader.loadClass(protocol + "ClientboundUpdateAttributesPacket"),
+                    loader.loadClass(protocol + "ClientboundBundlePacket"));
         } catch (ReflectiveOperationException | LinkageError error) {
             throw new IllegalStateException("No compatible legacy abilities zoom adapter", error);
         }
     }
 
-    PaperZoomAdapter(Class<?> player, Class<?> packet, Class<?> packetBase) throws ReflectiveOperationException {
+    PaperZoomAdapter(Class<?> player, Class<?> packet, Class<?> packetBase, Class<?> holder, Object movementSpeed,
+                     Class<?> attributePacket, Class<?> bundle) throws ReflectiveOperationException {
         getHandle = player.getMethod("getHandle");
         Class<?> handle = getHandle.getReturnType();
         connection = handle.getField("connection");
         getAbilities = handle.getMethod("getAbilities");
+        getAttribute = handle.getMethod("getAttribute", holder);
+        this.movementSpeed = movementSpeed;
         Class<?> abilities = getAbilities.getReturnType();
         newAbilities = abilities.getConstructor();
         walkingSpeed = abilities.getDeclaredField("walkingSpeed");
@@ -49,6 +61,8 @@ public final class PaperZoomAdapter implements ZoomAdapter {
         abilityFields = Arrays.stream(abilities.getDeclaredFields()).filter(f -> !Modifier.isStatic(f.getModifiers())).toArray(Field[]::new);
         for (Field field : abilityFields) field.setAccessible(true);
         newPacket = packet.getConstructor(abilities);
+        newAttributePacket = attributePacket.getConstructor(int.class, Collection.class);
+        newBundle = bundle.getConstructor(Iterable.class);
         send = connection.getType().getMethod("send", packetBase);
     }
 
@@ -65,19 +79,30 @@ public final class PaperZoomAdapter implements ZoomAdapter {
     }
 
     @Override public void zoom(Player player, double factor) {
+        zoom(player, factor, 1);
+    }
+
+    @Override public void zoom(Player player, double factor, double aimMovementMultiplier) {
         requireMainThread();
         var movement = player.getAttribute(Attribute.MOVEMENT_SPEED);
-        if (movement == null || movement.getValue() <= 0) { clear(player); return; }
-        send(player, walkingSpeed(movement.getValue(), factor));
-        scoped.add(player.getUniqueId());
+        double speed = movement == null ? 0 : movement.getValue();
+        if (speed <= 0 || (factor == 1 && aimMovementMultiplier == 1)) { clear(player); return; }
+        // At 1x, cancel only the ADS slowdown in the FOV formula, preserving vanilla movement effects.
+        float packetSpeed = factor == 1 ? (float) (player.getWalkSpeed() * 0.5 * aimMovementMultiplier)
+                : walkingSpeed(speed, factor);
+        UUID id = player.getUniqueId();
+        Double previousSpeed = scoped.get(id);
+        boolean syncMovement = previousSpeed == null || previousSpeed != speed;
+        send(player, packetSpeed, syncMovement);
+        if (syncMovement) scoped.put(id, speed);
     }
 
     @Override public void clear(Player player) {
         requireMainThread();
-        if (scoped.remove(player.getUniqueId())) send(player, null);
+        if (scoped.remove(player.getUniqueId()) != null) send(player, null, true);
     }
 
-    void send(Player player, Float speed) {
+    void send(Player player, Float speed, boolean syncMovement) {
         requireMainThread();
         try {
             Object handle = getHandle.invoke(player);
@@ -87,7 +112,16 @@ public final class PaperZoomAdapter implements ZoomAdapter {
             Object copy = newAbilities.newInstance();
             for (Field field : abilityFields) field.set(copy, field.get(actual));
             if (speed != null) walkingSpeed.setFloat(copy, speed);
-            send.invoke(listener, newPacket.newInstance(copy));
+            Object packet = newPacket.newInstance(copy);
+            if (syncMovement) {
+                Object movement = getAttribute.invoke(handle, movementSpeed);
+                if (movement != null) {
+                    // The client applies both packets together before sampling FOV again.
+                    Object attributes = newAttributePacket.newInstance(player.getEntityId(), List.of(movement));
+                    packet = newBundle.newInstance(List.of(attributes, packet));
+                }
+            }
+            send.invoke(listener, packet);
         } catch (InvocationTargetException error) {
             throw new IllegalStateException("Legacy zoom packet failed", error.getCause());
         } catch (ReflectiveOperationException error) {

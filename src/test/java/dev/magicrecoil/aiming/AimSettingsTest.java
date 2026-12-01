@@ -69,6 +69,8 @@ class AimSettingsTest {
         assertEquals(0.1, settings(zoom + "10").fovFactor());
         assertEquals(0.5, settings(zoom + "2").fovFactor());
         assertEquals(1, settings(zoom + "1").fovFactor());
+        assertEquals(1.0 / 1.35, settings(zoom + "1.35").fovFactor());
+        assertEquals(1.0 / 9.99, settings(zoom + "9.99").fovFactor());
         for (String value : new String[]{"0.99", "10.01", ".inf", "'8'", "8\n  fov-factor: 0.65"}) {
             assertThrows(IllegalArgumentException.class, () -> settings(zoom + value));
         }

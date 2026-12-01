@@ -6,7 +6,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ZoomMathTest {
     @Test void packetSpeedProducesRequestedVanillaFovFactorWithoutChangingTheMovementAttribute() {
-        for (double speed : new double[]{0.065, 0.1, 0.12}) for (double factor : new double[]{0.1, 0.125, 0.25, 0.55, 0.65, 0.9, 1}) {
+        double[] factors = {0.1, 1.0 / 9.99, 0.125, 0.25, 1.0 / 2.01, 1.0 / 1.99, 0.55, 0.65, 1.0 / 1.35, 0.9, 1};
+        for (double speed : new double[]{0.065, 0.1, 0.12}) for (double factor : factors) {
             float packet = PaperZoomAdapter.walkingSpeed(speed, factor);
             assertTrue(Float.isFinite(packet));
             assertEquals(factor > 0.5, packet > 0);

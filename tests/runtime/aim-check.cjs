@@ -53,8 +53,24 @@ async function connect(name) {
   clients.push(client);
   client.on('error', error => console.error(name, error.message));
   client.on('abilities', packet => { client.lastAbilities = packet; });
+  client.on('packet', (packet, metadata) => {
+    if (!client.fovTrace) return;
+    if (metadata.name === 'bundle_delimiter') client.fovTrace.push({ bundleBoundary: true });
+    if (metadata.name === 'abilities') client.fovTrace.push({ walkingSpeed: packet.walkingSpeed });
+    if (metadata.name === 'entity_update_attributes' && packet.entityId === client.ownEntityId) {
+      const speed = packet.properties.find(property => property.key === 'generic.movement_speed');
+      if (speed) client.fovTrace.push({ movementSpeed: speed.modifiers.reduce((value, modifier) => {
+        assert.equal(modifier.operation, 2, 'The FOV fixture uses only multiplicative movement modifiers');
+        return value * (1 + modifier.amount);
+      }, speed.value) });
+    }
+  });
   client.slotUpdates = new Map();
   client.on('set_player_inventory', packet => client.slotUpdates.set(packet.slotId, packet.contents));
+  client.inventorySyncs = [];
+  client.on('window_items', packet => {
+    if (packet.windowId === 0) client.inventorySyncs.push(packet.items.slice(36, 45));
+  });
   client.on('position', p => {
     client.write('teleport_confirm', { teleportId: p.teleportId });
     client.write('position_look', { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
@@ -62,13 +78,31 @@ async function connect(name) {
     client.write('player_loaded', {});
   });
   client.on('update_health', p => { if (p.health <= 0) client.write('client_command', { actionId: 0 }); });
-  await once(client, 'login'); await delay(600);
+  const [login] = await once(client, 'login');
+  client.ownEntityId = login.entityId;
+  await delay(600);
   return client;
 }
 function near(actual, expected) { assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} != ${expected}`); }
 function pass(name) { console.log('PASS ' + name); }
+function itemScopeTexture(item) {
+  return item?.components?.find(component => component.type === 'equippable')?.data?.cameraOverlay;
+}
 function scopeTexture(client, slot) {
-  return client.slotUpdates.get(slot)?.components?.find(component => component.type === 'equippable')?.data?.cameraOverlay;
+  return itemScopeTexture(client.slotUpdates.get(slot));
+}
+
+function verifyNeutralFov(trace, movementSpeed, walkingSpeed) {
+  const expectedRatio = movementSpeed / walkingSpeed;
+  let bundled = false;
+  for (const update of trace) {
+    if (update.bundleBoundary) bundled = !bundled;
+    movementSpeed = update.movementSpeed ?? movementSpeed;
+    walkingSpeed = update.walkingSpeed ?? walkingSpeed;
+    if (!bundled) assert.ok(Math.abs(movementSpeed / walkingSpeed - expectedRatio) < 1e-5,
+      `1x ADS changed the movement FOV ratio from ${expectedRatio} to ${movementSpeed / walkingSpeed}`);
+  }
+  assert.equal(bundled, false);
 }
 
 (async () => {
@@ -77,6 +111,26 @@ function scopeTexture(client, slot) {
     await command('difficulty peaceful'); // Keep idle protocol clients safe from ambient mobs.
     const a = await connect('ADS_A'); const b = await connect('ADS_B');
     a.write('held_item_slot', { slotId: 0 }); b.write('held_item_slot', { slotId: 0 }); await delay(200);
+    await command('item replace entity ADS_A weapon.mainhand with stone_hoe');
+    await command('attribute ADS_A minecraft:movement_speed modifier remove other:neutral_test');
+    await command('attribute ADS_A minecraft:movement_speed modifier add other:neutral_test 0.2 add_multiplied_total');
+    const normalSpeed = (await snapshot()).speed;
+    const normalWalkingSpeed = a.lastAbilities.walkingSpeed;
+    a.fovTrace = [];
+    a.write('arm_animation', { hand: 0 }); await delay(400);
+    near((await snapshot()).speed, normalSpeed * 0.4);
+    assert.equal(scopeTexture(a, 0), 'magicrecoil:scope/red_dot');
+    assert.ok(a.fovTrace.some(update => update.movementSpeed !== undefined));
+    verifyNeutralFov(a.fovTrace, normalSpeed, normalWalkingSpeed);
+    await delay(350);
+    a.write('arm_animation', { hand: 0 }); await delay(400);
+    near((await snapshot()).speed, normalSpeed);
+    assert.equal(scopeTexture(a, 0), undefined);
+    verifyNeutralFov(a.fovTrace, normalSpeed, normalWalkingSpeed);
+    a.fovTrace = null;
+    await command('attribute ADS_A minecraft:movement_speed modifier remove other:neutral_test');
+    pass('1x ADS preserves the movement FOV ratio through both transitions with an external speed modifier');
+
     for (const name of ['ADS_A', 'ADS_B']) {
       await command(`item replace entity ${name} weapon.mainhand with stick`);
       await command(`item replace entity ${name} hotbar.1 with blaze_rod`);
@@ -297,9 +351,22 @@ function scopeTexture(client, slot) {
     assert.equal(magnified.itemHash, beforeMagnification.itemHash);
     assert.equal(scopeTexture(a, 0), 'magicrecoil:scope/sniper');
     assert.deepEqual(b.lastAbilities, otherAbilities);
+    const beforeSync = a.inventorySyncs.length;
+    await command('mrprobe invsync ADS_A');
+    const scopedSync = a.inventorySyncs.slice(beforeSync);
+    assert.ok(scopedSync.length > 0, 'Expected a full inventory sync');
+    for (const items of scopedSync) {
+      assert.equal(itemScopeTexture(items[0]), 'magicrecoil:scope/sniper', 'Inventory sync must keep the scope on the held gun');
+      assert.ok(items.slice(1).every(item => itemScopeTexture(item) === undefined));
+    }
+    near(a.lastAbilities.walkingSpeed, magnified.speed / (2 * 0.125 - 1));
     await cast('ADS_Reload');
     near(a.lastAbilities.walkingSpeed, beforeMagnification.serverWalkSpeed);
     assert.equal(scopeTexture(a, 0), undefined);
+    const unscopedSync = a.inventorySyncs.length;
+    await command('mrprobe invsync ADS_A');
+    assert.ok(a.inventorySyncs.length > unscopedSync);
+    assert.equal(itemScopeTexture(a.inventorySyncs.at(-1)[0]), undefined);
     a.write('arm_animation', { hand: 0 }); await delay(350);
     assert.ok(a.lastAbilities.walkingSpeed < 0);
     a.write('held_item_slot', { slotId: 1 }); await delay(300);

@@ -17,6 +17,7 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.logging.Level;
 
 /** Sends a private, absolute hotbar slot view and combines the scope with cooldown updates. */
 public final class PaperHotbarPackets implements ScopeOverlay {
@@ -25,6 +26,7 @@ public final class PaperHotbarPackets implements ScopeOverlay {
     private final Method getHandle, send, asNmsCopy;
     private final Field connection;
     private final Constructor<?> inventoryPacket;
+    private final ScopeInventoryPackets inventorySync;
     private final Map<UUID, ScopedSlot> scopes = new HashMap<>();
 
     public PaperHotbarPackets() throws ReflectiveOperationException {
@@ -37,6 +39,16 @@ public final class PaperHotbarPackets implements ScopeOverlay {
         asNmsCopy = loader.loadClass(craftPackage + ".inventory.CraftItemStack").getMethod("asNMSCopy", ItemStack.class);
         inventoryPacket = loader.loadClass("net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket")
                 .getConstructor(int.class, asNmsCopy.getReturnType());
+        inventorySync = createInventorySync(loader);
+    }
+
+    private ScopeInventoryPackets createInventorySync(ClassLoader loader) {
+        try {
+            return new ScopeInventoryPackets(loader, connection.getType(), inventoryPacket, asNmsCopy.getReturnType());
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            Bukkit.getLogger().log(Level.WARNING, "MagicRecoil scope inventory sync protection is unavailable", error);
+            return null;
+        }
     }
 
     @Override
@@ -48,12 +60,13 @@ public final class PaperHotbarPackets implements ScopeOverlay {
             if (current == null || current.slot != slot || !current.texture.equals(texture)) {
                 clear(id);
                 var scope = new ScopedSlot(slot, texture);
+                ItemStack visible = withScope(actual, texture);
+                scope.writer = attachInventorySync(player, slot, actual, visible);
                 scopes.put(id, scope);
-                present(player, scope, actual);
+                sendScope(player, scope, visible);
             } else if (current.visible.getAmount() != actual.getAmount()) {
                 present(player, current, actual);
-            } else if (Bukkit.getCurrentTick() - current.sentTick >= REFRESH_TICKS) {
-                // Reapply after a vanilla or third-party inventory sync.
+            } else if (!current.preservesInventorySync() && Bukkit.getCurrentTick() - current.sentTick >= REFRESH_TICKS) {
                 sendScope(player, current, current.visible);
             }
         } catch (ReflectiveOperationException error) {
@@ -61,10 +74,23 @@ public final class PaperHotbarPackets implements ScopeOverlay {
         }
     }
 
+    private ScopeInventoryPackets.ScopeWriter attachInventorySync(Player player, int slot, ItemStack actual, ItemStack visible) {
+        if (inventorySync == null) return null;
+        try {
+            Object listener = connection.get(handle(player));
+            return listener == null ? null : inventorySync.attach(listener, slot, asNmsCopy.invoke(null, actual),
+                    asNmsCopy.invoke(null, visible));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            Bukkit.getLogger().log(Level.WARNING, "MagicRecoil could not attach scope inventory sync protection", error);
+            return null;
+        }
+    }
+
     @Override
     public void clear(UUID playerId) {
         ScopedSlot current = scopes.remove(playerId);
         if (current == null) return;
+        if (current.writer != null) current.writer.detach();
         Player player = Bukkit.getPlayer(playerId);
         if (player == null || !player.isOnline()) return;
         try {
@@ -86,11 +112,15 @@ public final class PaperHotbarPackets implements ScopeOverlay {
     }
 
     private void present(Player player, ScopedSlot scope, ItemStack item) throws ReflectiveOperationException {
+        sendScope(player, scope, withScope(item, scope.texture));
+    }
+
+    private static ItemStack withScope(ItemStack item, Key texture) {
         ItemStack visible = item.clone();
         visible.editPersistentDataContainer(tags -> tags.set(DISPLAY_MARKER, PersistentDataType.BYTE, (byte) 1));
         visible.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.HAND)
-                .cameraOverlay(scope.texture).dispensable(false).swappable(false).damageOnHurt(false));
-        sendScope(player, scope, visible);
+                .cameraOverlay(texture).dispensable(false).swappable(false).damageOnHurt(false));
+        return visible;
     }
 
     private void sendScope(Player player, ScopedSlot scope, ItemStack visible) throws ReflectiveOperationException {
@@ -114,6 +144,7 @@ public final class PaperHotbarPackets implements ScopeOverlay {
     private static final class ScopedSlot {
         private final int slot;
         private final Key texture;
+        private ScopeInventoryPackets.ScopeWriter writer;
         private ItemStack visible;
         private int sentTick;
 
@@ -121,5 +152,7 @@ public final class PaperHotbarPackets implements ScopeOverlay {
             this.slot = slot;
             this.texture = texture;
         }
+
+        private boolean preservesInventorySync() { return writer != null && writer.active(); }
     }
 }

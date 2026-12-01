@@ -58,6 +58,7 @@ val magicSpells = files(magicSpellsJar).builtBy(downloadMagicSpells)
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:$paperVersion")
+    compileOnly("io.netty:netty-transport:4.2.7.Final")
     compileOnly(magicSpells)
     testImplementation(magicSpells)
     testImplementation("io.papermc.paper:paper-api:$paperVersion")
