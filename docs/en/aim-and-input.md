@@ -145,33 +145,35 @@ scope:
   texture: magicrecoil:scope/acog
 ```
 
+All 25 frames leave the lens clear for the default Minecraft crosshair.
+
 | Family | Texture key | Artwork | Example zoom setting |
 | --- | --- | --- | ---: |
-| Red dot and holo | `magicrecoil:scope/red_dot` | Low rectangular frame and red dot | 1.25 |
-| Red dot and holo | `magicrecoil:scope/green_reflex` | Open-top frame and green triangle | 1.25 |
-| Red dot and holo | `magicrecoil:scope/holographic` | Rectangular housing and red ring-dot | 1.5 |
-| Red dot and holo | `magicrecoil:scope/tube_dot` | Tubular frame and small red dot | 1.5 |
-| Red dot and holo | `magicrecoil:scope/open_reflex` | Low open frame and small amber marker | 1.25 |
-| Prism | `magicrecoil:scope/acog` | Circular lens with a red chevron and drop marks | 4 |
-| Prism | `magicrecoil:scope/prism` | Hexagonal lens and red chevron | 3 |
-| Prism | `magicrecoil:scope/compact_prism` | Small trapezoidal lens and red triangle | 3 |
-| Prism | `magicrecoil:scope/wide_prism` | Wide aperture with bracket reticle | 2.5 |
-| Prism | `magicrecoil:scope/ranger` | Olive trapezoid with a T-shaped reticle | 3 |
-| Low-power optics | `magicrecoil:scope/lpvo` | Wide circular lens, split ring and range marks | 4 |
-| Low-power optics | `magicrecoil:scope/scout` | Oval lens and a three-arm reticle | 3 |
-| Low-power optics | `magicrecoil:scope/duplex` | Four heavy posts that taper to a fine crosshair | 4 |
-| Low-power optics | `magicrecoil:scope/post` | Tapered center post and lateral hairs | 4 |
-| Low-power optics | `magicrecoil:scope/fine_cross` | Simple fine crosshair | 4 |
-| Reticle variants | `magicrecoil:scope/digital` | Matte rectangular housing with a subdued electronic crosshair | 5 |
-| Reticle variants | `magicrecoil:scope/mil_grid` | Crosshair with a graduated lower grid | 5 |
-| Reticle variants | `magicrecoil:scope/mil_dot` | Crosshair with regularly spaced circular dots | 5 |
-| Reticle variants | `magicrecoil:scope/circle_dot` | Small center ring and red dot | 4 |
-| Reticle variants | `magicrecoil:scope/target_dot` | Pinpoint center dot and thin crosshair guides | 5 |
-| Precision | `magicrecoil:scope/sniper` | Narrow graphite lens and graduated crosshair | 8 |
-| Precision | `magicrecoil:scope/gilded` | Wide lens, luminous amber edge and diamond reticle inspired by Chamber's Tour de Force | 6 |
-| Precision | `magicrecoil:scope/longline` | Horizontal lens and brass range marks | 7 |
-| Precision | `magicrecoil:scope/tactical` | Black circular frame with segmented crosshair and marks | 8 |
-| Precision | `magicrecoil:scope/crosshair` | Small circular lens and plain crosshair | 7 |
+| Red dot and holo | `magicrecoil:scope/red_dot` | Low rectangular frame | 1.25 |
+| Red dot and holo | `magicrecoil:scope/green_reflex` | Open-top frame with olive-gray details | 1.25 |
+| Red dot and holo | `magicrecoil:scope/holographic` | Angular rectangular housing | 1.5 |
+| Red dot and holo | `magicrecoil:scope/tube_dot` | Compact tubular housing with a double rim | 1.5 |
+| Red dot and holo | `magicrecoil:scope/open_reflex` | Low base and wide open top | 1.25 |
+| Prism | `magicrecoil:scope/acog` | Circular lens set in a compact housing | 4 |
+| Prism | `magicrecoil:scope/prism` | Hexagonal lens with stepped bevels | 3 |
+| Prism | `magicrecoil:scope/compact_prism` | Compact trapezoidal viewing window | 3 |
+| Prism | `magicrecoil:scope/wide_prism` | Wide rectangular viewing window | 2.5 |
+| Prism | `magicrecoil:scope/ranger` | Olive trapezoidal housing | 3 |
+| Low-power optics | `magicrecoil:scope/lpvo` | Wide circular lens with a slim double rim | 4 |
+| Low-power optics | `magicrecoil:scope/scout` | Horizontally elongated oval lens | 3 |
+| Low-power optics | `magicrecoil:scope/duplex` | Round housing with four outer grip blocks | 4 |
+| Low-power optics | `magicrecoil:scope/post` | Circular frame with a thick upper lip | 4 |
+| Low-power optics | `magicrecoil:scope/fine_cross` | Thin graphite circular rim | 4 |
+| Frame variants | `magicrecoil:scope/digital` | Matte rectangular frame with screw details | 5 |
+| Frame variants | `magicrecoil:scope/mil_grid` | Circular frame with a textured outer grip | 5 |
+| Frame variants | `magicrecoil:scope/mil_dot` | Circular frame with layered concentric bevels | 5 |
+| Frame variants | `magicrecoil:scope/circle_dot` | Circular lens with a brown alloy frame and dark rim | 4 |
+| Frame variants | `magicrecoil:scope/target_dot` | Wide aperture and a plain gray frame | 5 |
+| Precision | `magicrecoil:scope/sniper` | Circular lens with a thick black rubber rim | 8 |
+| Precision | `magicrecoil:scope/gilded` | Wide amber frame inspired by Chamber's Tour de Force | 6 |
+| Precision | `magicrecoil:scope/longline` | Wide horizontal window with a dark brass rim | 7 |
+| Precision | `magicrecoil:scope/tactical` | Circular lens with stepped outer grip blocks | 8 |
+| Precision | `magicrecoil:scope/crosshair` | Small circular lens with two dark rims | 7 |
 
 The suggested magnifications are values for `zoom.magnification` in `FOV_EFFECT` mode. Choose artwork and zoom independently. [Riot's Chamber profile](https://playvalorant.com/en-us/agents/chamber/)
 

@@ -145,33 +145,35 @@ scope:
   texture: magicrecoil:scope/acog
 ```
 
+25종 모두 렌즈 안쪽에 별도 조준 표시를 두지 않습니다. 조준에는 Minecraft 기본 십자선을 씁니다.
+
 | 계열 | 텍스처 키 | 이미지 | 확대 설정 예시 |
 | --- | --- | --- | ---: |
-| 레드닷·홀로 | `magicrecoil:scope/red_dot` | 낮은 사각 프레임과 붉은 점 | 1.25 |
-| 레드닷·홀로 | `magicrecoil:scope/green_reflex` | 상단이 열린 프레임과 초록 삼각형 | 1.25 |
-| 레드닷·홀로 | `magicrecoil:scope/holographic` | 사각 하우징과 붉은 링·도트 | 1.5 |
-| 레드닷·홀로 | `magicrecoil:scope/tube_dot` | 원통형 프레임과 작은 붉은 점 | 1.5 |
-| 레드닷·홀로 | `magicrecoil:scope/open_reflex` | 낮은 개방형 프레임과 작은 호박색 조준점 | 1.25 |
-| 프리즘 | `magicrecoil:scope/acog` | 원형 렌즈와 붉은 쉐브론·눈금 | 4 |
-| 프리즘 | `magicrecoil:scope/prism` | 육각 렌즈와 붉은 쉐브론 | 3 |
-| 프리즘 | `magicrecoil:scope/compact_prism` | 작은 사다리꼴 렌즈와 붉은 삼각형 | 3 |
-| 프리즘 | `magicrecoil:scope/wide_prism` | 가로로 넓은 렌즈와 괄호 조준선 | 2.5 |
-| 프리즘 | `magicrecoil:scope/ranger` | 올리브색 사다리꼴 프레임과 T자 조준선 | 3 |
-| 저배율 광학 | `magicrecoil:scope/lpvo` | 넓은 원형 렌즈와 분할 링·거리 눈금 | 4 |
-| 저배율 광학 | `magicrecoil:scope/scout` | 타원 렌즈와 3방향 조준선 | 3 |
-| 저배율 광학 | `magicrecoil:scope/duplex` | 네 방향 굵은 막대와 가는 중앙 십자 | 4 |
-| 저배율 광학 | `magicrecoil:scope/post` | 가운데로 모이는 포스트 조준선 | 4 |
-| 저배율 광학 | `magicrecoil:scope/fine_cross` | 가늘고 간결한 십자 조준선 | 4 |
-| 조준선 변형 | `magicrecoil:scope/digital` | 무광 사각 프레임과 옅은 전자식 십자선 | 5 |
-| 조준선 변형 | `magicrecoil:scope/mil_grid` | 십자와 아래로 넓어지는 눈금 | 5 |
-| 조준선 변형 | `magicrecoil:scope/mil_dot` | 일정한 간격의 원형 점을 넣은 십자선 | 5 |
-| 조준선 변형 | `magicrecoil:scope/circle_dot` | 작은 중앙 링과 붉은 점 | 4 |
-| 조준선 변형 | `magicrecoil:scope/target_dot` | 미세한 점과 얇은 시야 가이드 | 5 |
-| 저격 | `magicrecoil:scope/sniper` | 좁은 흑연색 렌즈와 눈금 십자선 | 8 |
-| 저격 | `magicrecoil:scope/gilded` | 체임버의 ‘역작’에서 영감을 받은 와이드 렌즈, 호박색 발광 테두리, 다이아몬드 조준점 | 6 |
-| 저격 | `magicrecoil:scope/longline` | 가로로 긴 렌즈와 황동색 거리 눈금 | 7 |
-| 저격 | `magicrecoil:scope/tactical` | 검정 원형 프레임과 분할 십자·눈금 | 8 |
-| 저격 | `magicrecoil:scope/crosshair` | 작은 원형 렌즈와 단순한 십자선 | 7 |
+| 레드닷·홀로 | `magicrecoil:scope/red_dot` | 낮은 사각 프레임 | 1.25 |
+| 레드닷·홀로 | `magicrecoil:scope/green_reflex` | 상단이 열린 회녹색 프레임 | 1.25 |
+| 레드닷·홀로 | `magicrecoil:scope/holographic` | 각진 사각 하우징 | 1.5 |
+| 레드닷·홀로 | `magicrecoil:scope/tube_dot` | 작은 원통형 하우징과 이중 테두리 | 1.5 |
+| 레드닷·홀로 | `magicrecoil:scope/open_reflex` | 낮은 바닥과 넓게 트인 상단 | 1.25 |
+| 프리즘 | `magicrecoil:scope/acog` | 짧은 하우징에 들어간 원형 렌즈 | 4 |
+| 프리즘 | `magicrecoil:scope/prism` | 계단형 모서리가 있는 육각 렌즈 | 3 |
+| 프리즘 | `magicrecoil:scope/compact_prism` | 작은 사다리꼴 렌즈 | 3 |
+| 프리즘 | `magicrecoil:scope/wide_prism` | 가로로 넓은 사각 렌즈 | 2.5 |
+| 프리즘 | `magicrecoil:scope/ranger` | 올리브색 사다리꼴 하우징 | 3 |
+| 저배율 광학 | `magicrecoil:scope/lpvo` | 넓은 원형 렌즈와 얇은 이중 테두리 | 4 |
+| 저배율 광학 | `magicrecoil:scope/scout` | 가로로 긴 타원형 렌즈 | 3 |
+| 저배율 광학 | `magicrecoil:scope/duplex` | 네 방향 돌기가 있는 원형 하우징 | 4 |
+| 저배율 광학 | `magicrecoil:scope/post` | 상단이 두꺼운 원형 프레임 | 4 |
+| 저배율 광학 | `magicrecoil:scope/fine_cross` | 얇은 흑연색 원형 테두리 | 4 |
+| 프레임 변형 | `magicrecoil:scope/digital` | 나사 디테일이 있는 무광 사각 프레임 | 5 |
+| 프레임 변형 | `magicrecoil:scope/mil_grid` | 바깥쪽에 격자 무늬가 있는 원형 프레임 | 5 |
+| 프레임 변형 | `magicrecoil:scope/mil_dot` | 여러 겹으로 단차를 준 원형 프레임 | 5 |
+| 프레임 변형 | `magicrecoil:scope/circle_dot` | 갈색 합금과 검정 테두리의 원형 렌즈 | 4 |
+| 프레임 변형 | `magicrecoil:scope/target_dot` | 넓은 렌즈와 간결한 회색 프레임 | 5 |
+| 저격 | `magicrecoil:scope/sniper` | 두꺼운 검정 고무 테두리의 원형 렌즈 | 8 |
+| 저격 | `magicrecoil:scope/gilded` | 체임버의 ‘역작’에서 영감을 받은 호박색 와이드 프레임 | 6 |
+| 저격 | `magicrecoil:scope/longline` | 가로로 긴 창과 짙은 황동색 테두리 | 7 |
+| 저격 | `magicrecoil:scope/tactical` | 각진 돌기로 둘러싼 원형 렌즈 | 8 |
+| 저격 | `magicrecoil:scope/crosshair` | 두 겹의 어두운 테두리를 두른 작은 원형 렌즈 | 7 |
 
 표의 배율은 `zoom.mode: FOV_EFFECT`에서 사용할 수 있는 `zoom.magnification` 예시입니다. 이미지와 확대 배율은 각각 지정합니다. [라이엇 체임버 소개](https://playvalorant.com/ko-kr/agents/chamber/)
 
