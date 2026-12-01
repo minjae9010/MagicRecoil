@@ -83,6 +83,25 @@ MR_Projectile: &projectile
 MR_FormulaBeam:
   <<: *beam
   spell: "MR_FormulaHit(targeting=entity_from_location)"
+MR_LimitedBeam:
+  <<: *beam
+  max-entities-hit: 2
+MR_SpreadBeam:
+  <<: *beam
+  max-distance: 4
+  interval: 1
+  beam-spread-by-state:
+    aim-spell: MR_Aim
+    aimed: 0
+    unaimed: {horizontal: 0.2, vertical: 0}
+    moving: {horizontal: 0, vertical: 0.2}
+  effects:
+    trail:
+      position: special
+      effect: particles
+      particle-name: flame
+      count: 1
+      speed: 0
 MR_FormulaProjectile:
   <<: *projectile
   spell-on-hit-entity: "MR_FormulaHit(targeting=entity_from_location)"

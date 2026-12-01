@@ -60,10 +60,12 @@ MyGun_Hit:
 | --- | --- |
 | 우클릭 유지 | 앞으로 최대 5개의 발사 기회를 보충하고 기존 전체 발사 처리를 호출 |
 | 우클릭 해제 | 남은 버퍼가 최대 5틱 안에 소진. 20 TPS에서 약 0.25초 |
-| 좌클릭 | Slowness 줌 ON/OFF. 조준 중 이동속도가 줄고 반동 배율은 1.0 유지 |
+| 좌클릭 | AimSpell을 켜고 끄며 무기별 스코프와 확대를 적용 |
 | 재장전·무기 교체·사망·로그아웃 | 연결한 훅으로 발사를 중지하고 조준 정리 |
 
 기존 총기 설정에 [right-click-paimon.yml](examples/right-click-paimon.yml)과 [aim-paimon.yml](examples/aim-paimon.yml)을 병합하세요. 현재 magic item, 탄약 변수, 재장전 조건, 발사체·소리·반동 주문을 유지합니다. 기존 사격 Buff의 마우스 바인딩을 제거하여 연사 루프를 하나만 실행하고, 이벤트 없는 direct 재장전에는 StopAutoFireSpell을 맨 앞에서 호출하세요. [전체 설정과 연동 안내](docs/ko/aim-and-input.md)에서 세부 옵션과 이전 조작을 설명합니다.
+
+개발 빌드에서는 무기마다 스코프 텍스처와 **1~10배 FOV 줌**을 지정할 수 있습니다. 동봉한 `assets/`를 기존 리소스팩에 합치고 해당 무기의 AimSpell에 `scope.texture`와 `zoom.magnification`을 설정하세요. [적용 방법과 실제 게임 비교](docs/ko/aim-and-input.md#선택-fov-확대) · [개발 버전 빌드](#gradle-빌드).
 
 클라이언트 모드와 ProtocolLib은 필요 없습니다. BUFFERED_CLICK 모드는 총기를 망원경으로 바꾸거나 사용 컴포넌트를 붙이지 않습니다. 클라이언트 FOV 효과가 0%면 화면 확대는 보이지 않으며 시각적인 확대 정도와 전체 운영 총기는 게임 내 확인이 필요합니다. 현재 릴리즈는 자동 테스트 216개를 통과했으며, 기존 연사·줌의 실제 Paper 입력·탄약/반동·포션 복원·재시작 검증 기록도 유지합니다. [검증 결과](docs/ko/testing.md#crackshot-조작-검증)를 참고하세요.
 
@@ -241,4 +243,4 @@ JDK 21을 설치하고 `JAVA_HOME`을 설정합니다. 최초 빌드는 Gradle, 
 
 ## 선택 기능: 조준
 
-[조준·사격 설정](docs/ko/aim-and-input.md)에서 우클릭 AutoFire, 좌클릭 조준, 무기별 반동 감소와 transient 속도 modifier를 설명합니다. 기본 CrackShot식 모드는 총기 아이템을 수정하지 않고 5틱 발사 버퍼를 보충합니다. 좌클릭 Slowness 조준 예제는 기존 반동을 유지하고 조준 중 이동속도를 낮춥니다. 기본 사용·타임아웃 입력과 abilities 패킷 FOV도 선택할 수 있습니다. 확대는 클라이언트 FOV 효과 설정의 영향을 받으며 실제 망원경 배율은 아닙니다. 기존 Buff 사격도 유지합니다. [총기 플러그인 비교](docs/ko/input-comparison.md)와 [파이먼 연사 예제](examples/right-click-paimon.yml)를 참고하세요. 정확한 좌클릭 HOLD와 자동 탄퍼짐 재정의는 계속 제외합니다.
+[조준·사격 설정](docs/ko/aim-and-input.md)에서 우클릭 AutoFire, 좌클릭 조준, 무기별 반동 감소와 transient 속도 modifier를 설명합니다. 기본 CrackShot식 모드는 총기 아이템을 수정하지 않고 5틱 발사 버퍼를 보충합니다. 좌클릭 Slowness 조준 예제는 기존 반동을 유지하고 조준 중 이동속도를 낮춥니다. 기본 사용·타임아웃 입력과 abilities 패킷 FOV도 선택할 수 있습니다. 확대는 클라이언트 FOV 효과 설정의 영향을 받으며 실제 망원경 배율은 아닙니다. 기존 Buff 사격도 유지합니다. [총기 플러그인 비교](docs/ko/input-comparison.md)와 [파이먼 연사 예제](examples/right-click-paimon.yml)를 참고하세요. [조준·이동 상태별 빔 탄퍼짐과 한 발당 명중 제한](docs/ko/hit-detection.md#기존-beamspell에-연결)은 BeamHitSpell에서 설정합니다.

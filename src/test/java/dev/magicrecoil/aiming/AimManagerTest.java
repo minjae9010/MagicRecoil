@@ -184,6 +184,34 @@ class AimManagerTest {
         }
     }
 
+    @Test void textureFollowsTheOriginalSlotAndClearsOnReload() throws Exception {
+        try (var f = new Fixture()) {
+            var scope = mock(ScopeOverlay.class);
+            var manager = new AimManager(f.plugin, p -> f.speed, ZoomAdapter.NONE, scope);
+            var settings = settings("scope: {texture: 'magicrecoil:scope/red_dot'}\n"
+                    + "cancel-on-item-swap: false\nstop-on-spells: [Reload]");
+            manager.cast(f.player, "aim", settings);
+            var calls = inOrder(scope);
+            calls.verify(scope).show(f.player, 0, settings.scopeTexture());
+            manager.held(new PlayerItemHeldEvent(f.player, 0, 1));
+            calls.verify(scope).clear(f.player.getUniqueId());
+            when(f.inventory.getHeldItemSlot()).thenReturn(1);
+            f.tick();
+            verify(scope, times(1)).show(any(), anyInt(), any());
+            when(f.inventory.getHeldItemSlot()).thenReturn(0);
+            f.tick();
+            calls.verify(scope).show(f.player, 0, settings.scopeTexture());
+            var event = mock(SpellCastEvent.class);
+            var reload = mock(Spell.class);
+            when(reload.getInternalName()).thenReturn("Reload");
+            when(event.getSpell()).thenReturn(reload);
+            when(event.getCaster()).thenReturn(f.player);
+            manager.attempting(event);
+            calls.verify(scope).clear(f.player.getUniqueId());
+            assertEquals(0, manager.activePlayers());
+        }
+    }
+
     @Test void emptyMainHandDoesNotCreateASessionOrStartTheScheduler() throws Exception {
         try (var f = new Fixture()) {
             when(f.material.isAir()).thenReturn(true);

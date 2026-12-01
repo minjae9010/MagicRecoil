@@ -65,13 +65,22 @@ MyGun_Beam:
   relative-offset: 0, 1.62, 0
   max-distance: 64
   stop-on-hit-entity: false
+  max-entities-hit: 2
   stop-on-hit-ground: true
+  beam-spread-by-state:
+    aim-spell: MyGun_Aim
+    aimed: 0
+    unaimed: 0.018
+    moving: {horizontal: 0.045, vertical: 0.03}
   spell: "MyGun_Hit(targeting=entity_from_location)"
 ```
 
 `BeamHitSpell`은 MagicSpells의 `BeamSpell`을 확장합니다. 빔의 `effects`, `spell-on-hit-ground`, `max-distance`, 대상 조건과 관통은 빔 주문이 처리합니다. `spell`은 직접 `HitSpell`을 가리키는 동기 콜백으로 설정합니다. 빔이 실제로 검사한 구간에서 몸체 교차점을 복원하며, 반경에만 걸린 대상은 몸통으로 판정합니다. 거리 배율에는 빔 원점부터 명중점까지의 직선 거리를 사용합니다. 반동의 `require-success-of`에는 `MyGun_Beam`을 지정합니다.
 
 파이먼 전체 구성은 [빔 연동 YAML](../../examples/spells-paimon-beam.yml)을 참고하세요.
+
+- `max-entities-hit`의 기본값 `0`은 무제한입니다. 양수는 대상 조건을 통과하고 취소되지 않은 서로 다른 대상의 수를 발사당 제한합니다. `stop-on-hit-entity: true`는 여전히 첫 대상에서 빔을 멈춥니다. 진행·지면 충돌·종료 효과는 마지막 명중 대상 뒤에서도 실행될 수 있습니다.
+- `beam-spread-by-state`는 선택 설정입니다. `aim-spell`에는 이 무기의 `AimSpell` 이름을 지정합니다. 발사 순간 전후좌우 입력이 있으면 조준 중에도 `moving`을 우선합니다. `moving`을 생략하면 조준 상태에 따라 `aimed` 또는 `unaimed`를 사용합니다. 숫자 하나로 두 축을 설정하거나 `horizontal`과 `vertical`을 지정하세요. `0`은 해당 축의 탄퍼짐을 끕니다. 선택된 상태의 설정을 생략했거나 플레이어가 아닌 시전자라면 MagicSpells의 기본 `beam-spread`와 축별 설정을 사용하며, 기존 수식도 평가합니다. 수치의 체감은 빔의 `interval`에 따라서도 달라집니다.
 
 ## 방향과 헤드샷 규칙
 

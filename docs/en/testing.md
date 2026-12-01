@@ -23,6 +23,7 @@ The detailed measurements below are the original 1.21.11/Beta 18 investigation. 
 - [ADS extension verification](#ads-extension-verification)
 - [Right-click firing and FOV verification](#right-click-firing-and-fov-verification)
 - [CrackShot controls verification](#crackshot-controls-verification)
+- [Scope magnification and Beam validation](#scope-magnification-and-beam-validation)
 <!-- toc:end -->
 
 ## v0.3.0-alpha.3 release checks
@@ -177,7 +178,7 @@ Test date: **2026-11-15 (Asia/Seoul)**. Target: Paper **1.21.11 build 132**, com
 - Representative Paimon fixture: Buff → PassiveSpell → Beam → success-gated recoil preserves ammunition consumption and reload blocking while ADS scales recoil. This intentionally omits the production damage types, sounds, resource pack and external commands.
 - The fixture stops Paper with ADS active; transient modifier cleanup, clean restart and join are checked by rerunning the fixture against the same disposable server. This is not a JVM crash test.
 
-Run [the committed ADS fixture](../../tests/runtime/README.md#ads-integration-fixture). Its headless clients do not render FOV or measure physical walking speed. Human mouse feel, off-hand duplicate-item bindings, interactable blocks, network latency/anti-cheat and the complete production Paimon configuration remain acceptance checks. Exact left-click HOLD, native spyglass and automatic spread have no implementation to test. See the new firing/FOV checks below for right-click tracking and optional FOV packets.
+Run [the committed ADS fixture](../../tests/runtime/README.md#ads-integration-fixture). Its headless clients do not render FOV or measure physical walking speed. Human mouse feel, off-hand duplicate-item bindings, interactable blocks, network latency/anti-cheat and the complete production Paimon configuration remain acceptance checks. The [hit fixture](../../tests/runtime/README.md#hit-detection-smoke-test) covers BeamHitSpell spread profiles and per-shot limits. See the new firing/FOV checks below for right-click tracking and optional FOV packets.
 
 ## Right-click firing and FOV verification
 
@@ -199,3 +200,9 @@ The harness does not render the zoom, physically hold a mouse, simulate packet l
 The final build passes **115 JUnit tests**, including five-tick input buffering, duplicate-event bounds, continuous refills, item-change cleanup, reload latching and Slowness configuration. The real Paper fixture also checks a golden hoe with custom-model-data 12 and custom data. The item's hash remains identical before/after firing and zoom, and it has neither a preparation marker nor native use state. A single click at a two-tick firing interval consumes exactly three rounds; each keeps the existing 1.5-degree recoil even while scoped. Repeated pulses refill the buffer; after the final pulse it drains and ammunition stays fixed.
 
 Left-click toggles Slowness III and back, reducing the movement attribute to 0.055 from 0.1 while server walking abilities remain unchanged. The prior active Slowness is restored with less remaining time. A newer external amplifier-4 Slowness effect remains after scope ends. Slot change, reload and /ms reload remove the scope. The harness requests normal shutdown with potion scope and buffered firing active; rerunning it checks restart and join. Synthetic clients still do not render the FOV; visual strength and real mouse/network acceptance remain separate.
+
+## Scope magnification and Beam validation
+
+On 2026-12-01, the development build passed 242 unit tests and the ADS and hit fixtures on Paper 1.21.11 with MagicSpells 4.0-Beta-18. The three-target beam test registered damage on the first two targets and left the third at full health. The spread test measured different beam paths for stationary ADS, unaimed and moving ADS shots.
+
+The actual Minecraft Java 1.21.11 client rendered the three scope textures and each integer magnification from 1× through 10×. The comparison uses a stationary target about 44 blocks away, the same camera and sniper texture, and FOV Effects at 100%. The target's width in the 1280×720 source frames ranged from 12 pixels at 1× to 136 pixels at 10×. In a separate 8× run, the right-click firing binding worked while scoped and reload or hotbar changes restored the unscoped view. The Paper 1.21.4 fixture checked scope packets and hotbar restoration. [Comparison and setup](aim-and-input.md#optional-fov-zoom)

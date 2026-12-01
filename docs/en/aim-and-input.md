@@ -15,6 +15,7 @@ Version support and feature availability are in [Version compatibility](compatib
 - [Recoil and existing Buff guns](#recoil-and-existing-buff-guns)
 - [Right-click automatic fire](#right-click-automatic-fire)
 - [CrackShot-style Slowness zoom](#crackshot-style-slowness-zoom)
+- [First-person scope artwork](#first-person-scope-artwork)
 - [Optional FOV zoom](#optional-fov-zoom)
 - [Left-click and spread limits](#left-click-and-spread-limits)
 - [Verification](#verification)
@@ -30,8 +31,9 @@ Version support and feature availability are in [Version compatibility](compatib
 | Recoil | Per-player, per-recoil-spell scaling of new shots; existing pattern phase and growth retained |
 | Left-click HOLD autofire | Excluded: no general attack-button release signal in the vanilla protocol |
 | Optional FOV zoom | CrackShot-style Slowness scope or optional abilities-packet FOV effect; not native spyglass |
+| First-person scope artwork | Optional texture key per AimSpell |
 | Right-click automatic fire | Five-tick input-refilled buffer by default; optional native-use and timeout modes |
-| Automatic spread reduction | Excluded: no generic validated per-cast spread override in this addon |
+| Beam spread by aim and movement | Optional per weapon with [BeamHitSpell](hit-detection.md#connect-an-existing-beamspell) |
 
 ## Binding and configuration
 
@@ -68,11 +70,13 @@ The binding uses MagicSpells' normal spellbook/permission checks, `hardCast`, co
 | `recoil-spells` | Required when enabled | List of 1–128 RecoilSpell internal names for this gun; case insensitive |
 | `stop-on-spells` | `[]` | Up to 128 spell names; their cast attempts end ADS, including failed attempts |
 | `stop-on-buff-end` | `[]` | Up to 128 buff names; BuffEndEvent for the affected player ends ADS |
+| `scope.texture` | Unset | Namespaced texture ID without `.png` |
 | `zoom.enabled` | `false` | Boolean; enables the optional FOV effect |
 | `zoom.mode` | Unset | Explicit `SLOWNESS` or `FOV_EFFECT` when zoom is enabled |
 | `zoom.slowness-amplifier` | `2` | Integer `[0, 5]`, SLOWNESS only; 2 means Slowness III, not optical 3x |
 | `zoom.fov-factor` | `0.65` | Finite number `[0.55, 1]`, target FOV factor at 100% FOV Effects, grounded and without other FOV effects |
-| `zoom.level` | Unsupported | Use fov-factor instead; this is not an optical magnification guarantee |
+| `zoom.magnification` | Unset | Finite number `[1, 10]` for `FOV_EFFECT`, used in place of `zoom.fov-factor` |
+| `zoom.level` | Unsupported | Use `zoom.magnification` to set a zoom ratio |
 | `trigger` | Unsupported | Use MagicSpells' `left-click-cast-item` for ADS |
 
 All flags are literal YAML booleans and numeric options are literal YAML numbers. Unknown MagicSpells options remain MagicSpells' responsibility. StopAimSpell has no addon-specific options: it ends that player's ADS, including suspended ADS, without changing recoil or firing buffs. Existing StopRecoilSpell and `/magicrecoil reset` retain their recoil-only behavior.
@@ -128,17 +132,69 @@ The primary Paimon example enables left-click `zoom.mode: SLOWNESS` with `zoom.s
 
 The addon refreshes a ten-tick Slowness lease while ADS is active. Ending ADS removes its current effect and restores the previous active Slowness with elapsed ticks subtracted, including an infinite duration when applicable. A stronger/equal or layered existing Slowness is left intact. An external replacement or removal takes priority and suppresses further scope refresh for that ADS session. Other potion types are untouched. Cancelled potion events are respected. Normal slot/F/death/logout/reload/shutdown hooks clear scope; the short lease bounds a leftover addon slowdown to ten server ticks after refresh stops. This is not a crash recovery guarantee for a previously backed-up effect.
 
+## First-person scope artwork
+
+Merge the included [`assets/` directory](../../examples/scope-assets/assets) into the root of your existing resource pack. Keep its current `pack.mcmeta`. Add the settings below to the weapon's existing `AimSpell`, and use its MagicSpells left-click binding for that weapon.
+
+```yaml
+scope:
+  texture: magicrecoil:scope/acog
+```
+
+| Texture key | Artwork | Example zoom setting |
+| --- | --- | ---: |
+| `magicrecoil:scope/red_dot` | Open reflex sight and illuminated red dot | 1.25 |
+| `magicrecoil:scope/green_reflex` | Open-top frame and green triangle | 1.25 |
+| `magicrecoil:scope/holographic` | Rectangular housing and amber ring-dot | 1.5 |
+| `magicrecoil:scope/acog` | Round lens, red chevron and drop marks | 4 |
+| `magicrecoil:scope/prism` | Hexagonal lens and mint chevron | 3 |
+| `magicrecoil:scope/lpvo` | Wide circular lens, split ring and range marks | 4 |
+| `magicrecoil:scope/digital` | Wide visor and blue diamond reticle | 5 |
+| `magicrecoil:scope/sniper` | Narrow field mask and graduated crosshairs | 8 |
+| `magicrecoil:scope/gilded` | Gold octagonal lens and segmented reticle inspired by Chamber's Tour de Force | 6 |
+
+The suggested magnifications are values for `zoom.magnification` in `FOV_EFFECT` mode. Choose artwork and zoom independently. [Riot's Chamber profile](https://playvalorant.com/en-us/agents/chamber/)
+
+For your own PNG at `assets/myguns/textures/optics/rifle.png`, set `scope.texture` to `myguns:optics/rifle`. The overlay appears in first person after a successful ADS cast. Toggle ADS again or use the configured reload hook to clear it. Scope artwork can run alongside either existing zoom mode. The supplied images are drawn for 16:9, and Minecraft stretches the overlay on other aspect ratios.
+
+The overlay uses a private hotbar view. The real hand item and armor slots stay intact. On hotbar switches it restores the original slot. On inventory interaction or game mode changes, the scoped session ends.
+
 ## Optional FOV zoom
 
-Enable `zoom.enabled: true`, `zoom.mode: FOV_EFFECT` and a `zoom.fov-factor` only if this client-dependent effect is desired. The capability-selected Paper adapter copies the current real player abilities and changes only the outgoing walking-speed field used by the vanilla FOV formula. It never sets server walk speed, changes the attribute base, applies Slowness or modifies potion effects. Flight/creative flags are copied. Scoped packets are refreshed each active tick; unscoping restores current real abilities, including changes by other plugins.
+![Minecraft 1.21.11 captures of the same target at every integer setting from 1× to 10×](../media/scope-zoom-comparison.jpg)
 
-At client FOV Effects **100%**, the grounded movement part of the vanilla formula is `(movementAttribute / packetWalkingSpeed + 1) / 2`. The adapter derives a positive finite packet field from the requested factor and current movement attribute. At **0%** this FOV effect is invisible. Flying, sprinting, client mods and other FOV influences change the final view. This is not the native spyglass effect, a spyglass overlay, or guaranteed optical 2x magnification. No ProtocolLib dependency is added. Other plugins sending abilities packets may compete with the effect; client rendering/anti-cheat acceptance still requires game testing.
+The comparison uses the same sniper overlay, camera position, and target about 44 blocks away with FOV Effects at 100%. To configure a weapon, build the current source and install its JAR on the server. [Build instructions](../../README.md#build-from-source)
+
+1. Merge the supplied [`assets/` directory](../../examples/scope-assets/assets) into your existing resource pack and deliver the updated pack to players.
+2. In the existing weapon `AimSpell`, keep the `left-click-cast-item` binding and set the `scope` and `zoom` blocks below. Include the weapon's reload spell in `stop-on-spells` to end aim when reloading.
+3. Run `ms reload` in the server console, equip the weapon, and left-click to toggle the scope. Use FOV Effects at 100% to see the intended zoom strength.
+
+```yaml
+scope:
+  texture: magicrecoil:scope/sniper
+zoom:
+  enabled: true
+  mode: FOV_EFFECT
+  magnification: 8
+```
+
+Choose one of `magnification` or the legacy `fov-factor`. For example:
+
+| Scope | `scope.texture` | `zoom.magnification` |
+| --- | --- | --- |
+| Red dot | `magicrecoil:scope/red_dot` | `1.25` |
+| ACOG | `magicrecoil:scope/acog` | `4` |
+| Sniper | `magicrecoil:scope/sniper` | `8` |
+
+At client FOV Effects **100%**, on the ground and with other FOV influences absent, the target FOV factor is `1 / magnification`. The apparent size of a target still depends on the player's base FOV. At **0%** the FOV stays at its unscoped value while the scope artwork remains visible.
+
+The Paper adapter copies the player's current abilities and adjusts the outgoing walking-speed field used by the vanilla FOV formula `(movementAttribute / packetWalkingSpeed + 1) / 2`. Stronger zoom uses a signed, finite packet value. The exact 2x point uses a nearby finite value. The player's actual movement speed and abilities remain intact. ADS cleanup restores the current server abilities.
 
 ## Left-click and spread limits
 
 Exact general left-click HOLD is still excluded. Paper Input has no attack-button state, and block-dig or item-use release actions are not universal attack-release signals. Native right-click use has a usable release signal; buffered clicks and timeout tracking are separately labelled repeat-input modes. See [the actual gun-plugin comparison](input-comparison.md), including CrackShot's queued firing and Slowness-based scope.
 
-BeamSpell's private ConfigData spread can be configured dynamically by weapon authors, but the addon adds no generic per-player override and never rewrites shared spread fields. Automatic spread reduction remains excluded.
+Use [BeamHitSpell](hit-detection.md#connect-an-existing-beamspell) to set different spread for aimed, unaimed and moving shots. Existing AimSpell recoil settings also apply independently of beam spread.
 
 ## Verification
 

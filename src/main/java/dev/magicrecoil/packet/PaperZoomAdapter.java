@@ -15,8 +15,9 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-/** Copies abilities for legacy FOV packets without binding to one Minecraft version. */
+/** Sends a player-private FOV adjustment using a copy of the current server abilities. */
 public final class PaperZoomAdapter implements ZoomAdapter {
+    private static final double MIN_ABSOLUTE_MOVEMENT_RATIO = 0.0001;
     private final Set<UUID> scoped = new HashSet<>();
     private final Method getHandle, getAbilities, send;
     private final Field connection, walkingSpeed;
@@ -52,10 +53,15 @@ public final class PaperZoomAdapter implements ZoomAdapter {
     }
 
     public static float walkingSpeed(double movementAttribute, double factor) {
-        if (!Double.isFinite(movementAttribute) || movementAttribute < 0 || !Double.isFinite(factor) || factor < 0.55 || factor > 1) {
-            throw new IllegalArgumentException("FOV factor must be in [0.55, 1] and movement speed finite/nonnegative");
+        if (!Double.isFinite(movementAttribute) || movementAttribute < 0 || !Double.isFinite(factor) || factor < 0.1 || factor > 1) {
+            throw new IllegalArgumentException("FOV factor must be in [0.1, 1] and movement speed finite/nonnegative");
         }
-        return (float) Math.max(0.0001, movementAttribute / (2 * factor - 1));
+        // The client reads the packet field as the denominator of (movement / walkingSpeed + 1) / 2.
+        double ratio = 2 * factor - 1;
+        // At 2x the exact denominator would be infinite. Use a nearby finite value and retain its sign.
+        double absoluteRatio = Math.max(MIN_ABSOLUTE_MOVEMENT_RATIO, Math.abs(ratio));
+        double speed = Math.clamp(movementAttribute / absoluteRatio, 0.0001, Float.MAX_VALUE);
+        return (float) Math.copySign(speed, ratio);
     }
 
     @Override public void zoom(Player player, double factor) {

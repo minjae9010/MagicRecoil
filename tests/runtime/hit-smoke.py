@@ -106,6 +106,20 @@ def check_speed(label, expected):
     wait_for(f'[Server] MR_ASSERT_{label}_PASS', offset, 5)
     print('PASS ' + label, flush=True)
 
+def check_spread(label, horizontal, vertical):
+    packet_log = server / 'packets.jsonl'
+    before = len(packet_log.read_text(encoding='utf-8').splitlines())
+    command('ms cast as RecoilProbe MR_SpreadBeam')
+    time.sleep(.6)
+    particles = [packet for packet in map(json.loads, packet_log.read_text(encoding='utf-8').splitlines()[before:])
+                 if packet['event'] == 'particle']
+    assert len(particles) == 4, particles
+    for step, packet in enumerate(particles, start=1):
+        drift = abs(packet['x'] - .5) + abs(packet['z'] - (-5.5 + step))
+        assert (drift > 1e-6) == horizontal, (label, packet)
+        assert (abs(packet['y'] - (-60 + 1.62)) > 1e-6) == vertical, (label, packet)
+    print('PASS ' + label, flush=True)
+
 try:
     print(f'Starting isolated Paper 1.21.11 / MagicSpells Beta 18 on 127.0.0.1:{args.port}', flush=True)
     wait_for('Done (', timeout=120)
@@ -115,7 +129,7 @@ try:
     command('gamerule minecraft:advance_time false')
     command('scoreboard objectives add mrhooks dummy')
     (server / 'packets.jsonl').write_text('', encoding='utf-8')
-    env = dict(os.environ, RECOIL_TEST_PORT=str(args.port), RECOIL_TEST_VERSION='1.21.11')
+    env = dict(os.environ, RECOIL_TEST_PORT=str(args.port), RECOIL_TEST_VERSION='1.21.11', RECOIL_LOG_PARTICLES='1')
     client = subprocess.Popen(['node', str(root / 'tests/runtime/client.cjs')], cwd=server, env=env,
                               stdin=subprocess.PIPE, stdout=(server / 'client.log').open('w', encoding='utf-8'),
                               stderr=subprocess.STDOUT, text=True, creationflags=creationflags)
@@ -234,6 +248,38 @@ try:
         command(f'ms cast as RecoilProbe {spell}')
         time.sleep(delay)
         check(label, (11998, 12002), {'hit': 1})
+
+    setup()
+    command('kill @e[tag=MRTarget]')
+    for index, z in enumerate((1.5, 4.5, 7.5), start=1):
+        command(f'summon villager 0.5 -60 {z} {{NoAI:1b,Silent:1b,Tags:["MRTarget","BeamVictim{index}"]}}')
+    time.sleep(.5)
+    command('ms cast as RecoilProbe MR_LimitedBeam')
+    time.sleep(.5)
+    offset = len(output())
+    for index in range(1, 4):
+        command(f'execute store result score victim{index} mrhooks run data get entity @e[tag=BeamVictim{index},limit=1] Health 1000')
+    command('execute if score victim1 mrhooks matches 0..19998 if score victim2 mrhooks matches 0..19998 '
+            'if score victim3 mrhooks matches 20000 if score hit mrhooks matches 2 run say MR_ASSERT_beam_two_targets_PASS')
+    wait_for('[Server] MR_ASSERT_beam_two_targets_PASS', offset, 5)
+    print('PASS beam_two_targets', flush=True)
+    time.sleep(.6)
+    offset = len(output())
+    command('ms cast as RecoilProbe MR_LimitedBeam')
+    command('execute if score hit mrhooks matches 4 run say MR_ASSERT_beam_limit_resets_PASS')
+    wait_for('[Server] MR_ASSERT_beam_limit_resets_PASS', offset, 5)
+    print('PASS beam_limit_resets_each_cast', flush=True)
+
+    command('kill @e[tag=MRTarget]')
+    check_spread('beam_unaimed_horizontal_spread', horizontal=True, vertical=False)
+    command('ms cast as RecoilProbe MR_Aim')
+    check_spread('beam_stationary_aim_zero_spread', horizontal=False, vertical=False)
+    client.stdin.write('move forward\n'); client.stdin.flush()
+    time.sleep(.3)
+    check_spread('beam_moving_aim_uses_vertical_spread', horizontal=False, vertical=True)
+    client.stdin.write('move stop\n'); client.stdin.flush()
+    time.sleep(.3)
+    check_spread('beam_released_input_restores_aim_spread', horizontal=False, vertical=False)
     assert 'NoSuchMethodError' not in output() and 'NoClassDefFoundError' not in output(), output()[-6000:]
     print('ALL HIT RUNTIME CHECKS PASSED', flush=True)
 finally:

@@ -1,5 +1,6 @@
 package dev.magicrecoil.recoil;
 
+import dev.magicrecoil.integration.MovementInput;
 import dev.magicrecoil.packet.RotationAdapter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -36,9 +37,7 @@ public final class RecoilManager {
             session = new RecoilSession(weapon, settings);
             sessions.put(player.getUniqueId(), session);
         }
-        var input = player.getCurrentInput();
-        boolean moving = input != null && (input.isForward() != input.isBackward() || input.isLeft() != input.isRight());
-        session.shoot(System.nanoTime(), ThreadLocalRandom.current(), aimMultiplier, moving);
+        session.shoot(System.nanoTime(), ThreadLocalRandom.current(), aimMultiplier, MovementInput.isMoving(player));
         if (task == null) task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
         return true;
     }

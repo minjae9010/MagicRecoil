@@ -27,8 +27,16 @@ class AimSettingsTest {
             "recoil-multiplier: .inf", "recoil-multiplier: 1.1", "toggle: HOLD", "enabled: yesplease",
             "cancel-on-item-swap: 0", "cancel-on-hand-swap: 'false'", "cancel-on-death: false",
             "cancel-on-logout: false", "zoom.enabled: true", "zoom.level: 2.0", "trigger: RIGHT_CLICK",
-            "stop-on-spells: Reload", "stop-on-buff-end: ['']"})
+            "stop-on-spells: Reload", "stop-on-buff-end: ['']", "scope: true", "scope: {}",
+            "scope: {texture: acog}", "scope: {texture: 'magicrecoil:scope/acog.png'}"})
     void invalidSettingsAreRejected(String yaml) { assertThrows(IllegalArgumentException.class, () -> settings(yaml)); }
+
+    @Test void scopeTextureIsOptionalAndIndependentOfZoom() throws Exception {
+        assertNull(settings("").scopeTexture());
+        var scoped = settings("scope: {texture: 'custom:optics/red_dot'}");
+        assertEquals("custom:optics/red_dot", scoped.scopeTexture().asString());
+        assertFalse(scoped.zoomEnabled());
+    }
     @Test void missingScopeRejectedAndDisabledConfigAllowed() {
         assertThrows(IllegalArgumentException.class, () -> AimSettings.from(new YamlConfiguration()));
         var c = new YamlConfiguration(); c.set("enabled", false);
@@ -53,6 +61,18 @@ class AimSettingsTest {
             assertThrows(IllegalArgumentException.class, () -> settings("zoom:\n  enabled: true\n  mode: FOV_EFFECT\n  fov-factor: " + value));
         }
         assertThrows(IllegalArgumentException.class, () -> settings("zoom:\n  enabled: true\n  mode: SPYGLASS"));
+    }
+
+    @Test void magnificationIsAnAlternativeToTheLegacyFovFactor() throws Exception {
+        String zoom = "zoom:\n  enabled: true\n  mode: FOV_EFFECT\n  magnification: ";
+        assertEquals(0.125, settings(zoom + "8").fovFactor());
+        assertEquals(0.1, settings(zoom + "10").fovFactor());
+        assertEquals(0.5, settings(zoom + "2").fovFactor());
+        assertEquals(1, settings(zoom + "1").fovFactor());
+        for (String value : new String[]{"0.99", "10.01", ".inf", "'8'", "8\n  fov-factor: 0.65"}) {
+            assertThrows(IllegalArgumentException.class, () -> settings(zoom + value));
+        }
+        assertThrows(IllegalArgumentException.class, () -> settings(zoom.replace("FOV_EFFECT", "SLOWNESS") + "8"));
     }
     @Test void crackshotScopeValidatesItsPotionAmplifierAndPreservesRecoilInTheExample() throws Exception {
         var s = settings("zoom:\n  enabled: true\n  mode: SLOWNESS\n  slowness-amplifier: 2");

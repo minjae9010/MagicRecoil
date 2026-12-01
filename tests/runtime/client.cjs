@@ -34,6 +34,7 @@ client.on('player_rotation', packet => {
   look();
 });
 client.on('login', () => log('login'));
+if (process.env.RECOIL_LOG_PARTICLES === '1') client.on('world_particles', packet => log('particle', packet));
 client.on('kick_disconnect', packet => log('kick', packet));
 client.on('error', error => log('error', { message: error.message }));
 client.on('end', reason => { log('end', { reason }); process.exit(); });
@@ -50,5 +51,9 @@ process.stdin.on('data', line => {
   if (command === 'slot' && Number.isInteger(Number(a)) && Number(a) >= 0 && Number(a) <= 8) {
     client.write('held_item_slot', { slotId: Number(a) });
     log('slot-input', { slot: Number(a) });
+  }
+  if (command === 'move') {
+    client.write('player_input', { inputs: { forward: a === 'forward' } });
+    log('movement-input', { forward: a === 'forward' });
   }
 });

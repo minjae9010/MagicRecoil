@@ -53,6 +53,8 @@ async function connect(name) {
   clients.push(client);
   client.on('error', error => console.error(name, error.message));
   client.on('abilities', packet => { client.lastAbilities = packet; });
+  client.slotUpdates = new Map();
+  client.on('set_player_inventory', packet => client.slotUpdates.set(packet.slotId, packet.contents));
   client.on('position', p => {
     client.write('teleport_confirm', { teleportId: p.teleportId });
     client.write('position_look', { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch,
@@ -65,6 +67,9 @@ async function connect(name) {
 }
 function near(actual, expected) { assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} != ${expected}`); }
 function pass(name) { console.log('PASS ' + name); }
+function scopeTexture(client, slot) {
+  return client.slotUpdates.get(slot)?.components?.find(component => component.type === 'equippable')?.data?.cameraOverlay;
+}
 
 (async () => {
   try {
@@ -225,6 +230,8 @@ function pass(name) { console.log('PASS ' + name); }
     const potionScoped = await snapshot();
     assert.equal(potionScoped.slowness, 2); near(potionScoped.speed, 0.055);
     near(potionScoped.serverWalkSpeed, 0.1); assert.equal(potionScoped.itemHash, bufferedBefore.itemHash);
+    assert.equal(scopeTexture(a, 0), 'magicrecoil:scope/acog');
+    assert.equal(scopeTexture(b, 0), undefined);
     const beforeBufferedShot = await snapshot();
     a.write('use_item', { hand: 0, sequence: 60, rotation: { x: beforeBufferedShot.yaw, y: beforeBufferedShot.pitch } });
     await delay(600); const oneBuffer = await snapshot();
@@ -232,6 +239,7 @@ function pass(name) { console.log('PASS ' + name); }
     near(beforeBufferedShot.pitch - oneBuffer.pitch, 3 * 1.5); // No extra recoil reduction from zoom.
     assert.equal(oneBuffer.firing, 0); assert.equal(oneBuffer.using, 0); assert.equal(oneBuffer.prepared, 0);
     assert.equal(oneBuffer.itemHash, bufferedBefore.itemHash);
+    assert.equal(scopeTexture(a, 0), 'magicrecoil:scope/acog');
     for (let i = 0; i < 4; i++) {
       const aim = await snapshot();
       a.write('use_item', { hand: 0, sequence: 61 + i, rotation: { x: aim.yaw, y: aim.pitch } }); await delay(150);
@@ -242,6 +250,7 @@ function pass(name) { console.log('PASS ' + name); }
     assert.equal(bufferDrained.itemHash, bufferedBefore.itemHash);
     a.write('arm_animation', { hand: 0 }); await delay(400);
     assert.equal((await snapshot()).slowness, -1); near((await snapshot()).speed, 0.1);
+    assert.equal(scopeTexture(a, 0), undefined);
     pass('CrackShot-style five-tick input buffer, repeated refills, unchanged custom item, ammo and full-strength recoil');
 
     await command('effect give ADS_A slowness 20 0 true');
@@ -260,6 +269,7 @@ function pass(name) { console.log('PASS ' + name); }
     a.write('arm_animation', { hand: 0 }); await delay(400);
     a.write('held_item_slot', { slotId: 1 }); await delay(300);
     assert.equal((await snapshot()).slowness, -1);
+    assert.equal(scopeTexture(a, 0), undefined); assert.equal(scopeTexture(a, 1), undefined);
     a.write('held_item_slot', { slotId: 0 }); await delay(200);
     a.write('arm_animation', { hand: 0 }); await delay(400);
     await command('ms variable modify Paimon ADS_A =30');
@@ -268,11 +278,35 @@ function pass(name) { console.log('PASS ' + name); }
     const reloadBuffered = await snapshot();
     for (let i = 0; i < 3; i++) { a.write('use_item', { hand: 0, sequence: 71 + i, rotation: { x: 0, y: 0 } }); await delay(150); }
     assert.equal((await snapshot()).ammo, reloadBuffered.ammo); assert.equal((await snapshot()).slowness, -1);
+    assert.equal(scopeTexture(a, 0), undefined);
     await delay(400); await command('ms variable modify reload ADS_A =0');
     a.write('arm_animation', { hand: 0 }); await delay(400);
     await command('ms reload'); await delay(1200);
     assert.equal((await snapshot()).slowness, -1); assert.equal((await snapshot()).firing, 0);
+    assert.equal(scopeTexture(a, 0), undefined);
     pass('Slowness zoom toggle, timed potion restoration, external effect preservation, slot and reload cleanup');
+
+    await command('item replace entity ADS_A weapon.mainhand with iron_hoe');
+    const beforeMagnification = await snapshot();
+    const otherAbilities = { ...b.lastAbilities };
+    a.write('arm_animation', { hand: 0 }); await delay(350);
+    const magnified = await snapshot();
+    near((magnified.speed / a.lastAbilities.walkingSpeed + 1) / 2, 0.125);
+    near(magnified.speed, beforeMagnification.speed);
+    near(magnified.serverWalkSpeed, beforeMagnification.serverWalkSpeed);
+    assert.equal(magnified.itemHash, beforeMagnification.itemHash);
+    assert.equal(scopeTexture(a, 0), 'magicrecoil:scope/sniper');
+    assert.deepEqual(b.lastAbilities, otherAbilities);
+    await cast('ADS_Reload');
+    near(a.lastAbilities.walkingSpeed, beforeMagnification.serverWalkSpeed);
+    assert.equal(scopeTexture(a, 0), undefined);
+    a.write('arm_animation', { hand: 0 }); await delay(350);
+    assert.ok(a.lastAbilities.walkingSpeed < 0);
+    a.write('held_item_slot', { slotId: 1 }); await delay(300);
+    near(a.lastAbilities.walkingSpeed, beforeMagnification.serverWalkSpeed);
+    assert.equal(scopeTexture(a, 0), undefined);
+    a.write('held_item_slot', { slotId: 0 }); await delay(200);
+    pass('8x FOV and sniper overlay stay private, with cleanup on reload and slot switch');
 
     await command('item replace entity ADS_A weapon.mainhand with golden_hoe[custom_model_data={floats:[12.0f]},custom_data={fixture:1}]');
     await cast('Buffered_Zoom');

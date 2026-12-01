@@ -305,9 +305,15 @@ Weapon_파이먼_PP:  # MagicSpells 빔의 궤적과 관통을 사용합니다.
     vertical-rotation: 0
     horizontal-rotation: 0
     gravity: 0
-    stop-on-hit-entity: false    # 유닛 적중시 정지
+    stop-on-hit-entity: false    # 첫 대상 뒤에도 명중 가능
+    max-entities-hit: 2          # 한 발당 최대 명중 대상 수
     stop-on-hit-ground: true     # 블럭 충돌시 정지
     beam-spread: 0               # 숫자 높을수록 낮은 정확도
+    beam-spread-by-state:
+        aim-spell: Weapon_파이먼_조준
+        aimed: 0
+        unaimed: 0.018
+        moving: {horizontal: 0.045, vertical: 0.03}
     beam-vertical-spread: 0      # 수직 낮은 정확도
     beam-horizontal-spread: 0    # 수평 낮은 정확도
     spell-on-hit-ground: Weapon_Bullet_SFX   # 빔 땅에 닿을때 스펠

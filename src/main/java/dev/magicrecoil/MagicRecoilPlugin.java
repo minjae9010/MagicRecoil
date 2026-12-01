@@ -7,11 +7,14 @@ import dev.magicrecoil.compat.MagicSpellsCompatibility;
 import dev.magicrecoil.compat.VersionPolicy;
 import dev.magicrecoil.integration.SuccessGate;
 import dev.magicrecoil.aiming.AimManager;
+import dev.magicrecoil.aiming.ScopeOverlay;
 import dev.magicrecoil.spells.AimSpell;
 import dev.magicrecoil.spells.AutoFireSpell;
+import dev.magicrecoil.spells.BeamHitSpell;
 import dev.magicrecoil.firing.AttackCooldownIndicator;
 import dev.magicrecoil.firing.AutoFireManager;
 import dev.magicrecoil.packet.PaperAttackCooldownPackets;
+import dev.magicrecoil.packet.PaperHotbarPackets;
 import dev.magicrecoil.packet.PaperZoomAdapter;
 import dev.magicrecoil.packet.PaperRotationAdapter;
 import dev.magicrecoil.recoil.RecoilManager;
@@ -88,13 +91,17 @@ public final class MagicRecoilPlugin extends JavaPlugin implements Listener {
             return;
         }
         manager = new RecoilManager(this, adapter);
-        aimManager = new AimManager(this, PaperZoomAdapter.create());
+        ScopeOverlay scope = ScopeOverlay.NONE;
         autoFireManager = new AutoFireManager(this);
         try {
-            attackCooldownIndicator = new AttackCooldownIndicator(this, new PaperAttackCooldownPackets());
+            var hotbar = new PaperHotbarPackets();
+            scope = hotbar;
+            attackCooldownIndicator = new AttackCooldownIndicator(this, new PaperAttackCooldownPackets(hotbar));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
-            getLogger().warning("Attack cooldown indicator unavailable: " + error);
+            String unavailable = scope == ScopeOverlay.NONE ? "Scope overlay and attack cooldown indicator" : "Attack cooldown indicator";
+            getLogger().warning(unavailable + " unavailable: " + error);
         }
+        aimManager = new AimManager(this, PaperZoomAdapter.create(), scope);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(aimManager, this);
         getServer().getPluginManager().registerEvents(autoFireManager, this);
@@ -142,6 +149,12 @@ public final class MagicRecoilPlugin extends JavaPlugin implements Listener {
         stopBuffs.clear();
         Set<String> watched = new HashSet<>();
         for (Spell spell : MagicSpells.getSpells().values()) {
+            if (spell instanceof BeamHitSpell beam && !beam.settings().aimSpell().isEmpty()) {
+                String name = beam.settings().aimSpell();
+                checkReference(spell, name);
+                Spell target = MagicSpells.getSpellByInternalName(name);
+                if (target != null && !(target instanceof AimSpell)) getLogger().warning(spell.getInternalName() + ": beam-spread-by-state.aim-spell is not an AimSpell: " + name);
+            }
             if (spell instanceof AimSpell aim) {
                 aim.settings().recoilSpells().forEach(name -> {
                     checkReference(spell, name);
@@ -182,6 +195,11 @@ public final class MagicRecoilPlugin extends JavaPlugin implements Listener {
 
     private void checkReference(Spell owner, String name) {
         if (MagicSpells.getSpellByInternalName(name) == null) getLogger().warning(owner.getInternalName() + ": referenced spell does not exist: " + name);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void beamTarget(SpellTargetEvent event) {
+        if (event.getSpell() instanceof BeamHitSpell beam && Bukkit.isPrimaryThread()) beam.limitTarget(event);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

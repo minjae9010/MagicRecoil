@@ -174,7 +174,24 @@ Buffered_Zoom:
   recoil-multiplier: 1.0
   recoil-spells: [Weapon_파이먼_반동]
   stop-on-spells: [Weapon_Reload_파이먼]
+  scope:
+    texture: magicrecoil:scope/acog
   zoom:
     enabled: true
     mode: SLOWNESS
     slowness-amplifier: 2
+
+Magnified_Aim:
+  spell-class: dev.magicrecoil.spells.AimSpell
+  always-granted: true
+  left-click-cast-item: iron_hoe
+  cooldown: 0.25
+  movement-speed-multiplier: 1.0
+  recoil-spells: [ADS_Recoil]
+  stop-on-spells: [ADS_Reload]
+  scope:
+    texture: magicrecoil:scope/sniper
+  zoom:
+    enabled: true
+    mode: FOV_EFFECT
+    magnification: 8

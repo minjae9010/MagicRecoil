@@ -60,10 +60,12 @@ Validation: **216 automated tests** and all **92 two-player PvP/pose cases passe
 | --- | --- |
 | Hold right click | Refill up to five upcoming firing opportunities, using the existing complete firing entry |
 | Release right click | Let the remaining buffer drain within five ticks, about 0.25 seconds at 20 TPS |
-| Left click | Toggle Slowness-based zoom; movement slows while scoped and recoil stays at multiplier 1.0 |
+| Left click | Toggle AimSpell and apply the weapon's configured scope and zoom |
 | Reload, swap, death or logout | Stop firing and clear scope through the configured hooks |
 
 Merge [right-click-paimon.yml](examples/right-click-paimon.yml) and [aim-paimon.yml](examples/aim-paimon.yml) into the existing gun configuration. Keep the current magic item, ammunition variables, reload conditions, projectile, sound and recoil spells. Remove the old firing Buff's mouse bindings so only one firing loop runs. Direct/eventless reload chains must call StopAutoFireSpell first. [Full settings and integration](docs/en/aim-and-input.md) explain the options and legacy controls.
+
+The development build adds weapon-specific scope textures and **1×–10× FOV zoom**. Merge the provided `assets/` folder into your resource pack and set `scope.texture` and `zoom.magnification` on the weapon's AimSpell. [Setup and in-game comparison](docs/en/aim-and-input.md#optional-fov-zoom) · [Build the development version](#build-from-source).
 
 No client mod or ProtocolLib is required. The item is not converted to a spyglass or prepared with use components in BUFFERED_CLICK mode. Zoom depends on the client's FOV Effects setting; 0% disables visible magnification. Its rendered strength and the complete production gun still require in-game acceptance. The current release passes 216 automated tests; the retained firing/scope features also have earlier real Paper input, ammo/recoil, potion-restoration and restart evidence; see [test evidence](docs/en/testing.md#crackshot-controls-verification).
 
@@ -241,4 +243,4 @@ GPL-3.0-only; see [LICENSE](LICENSE). MagicRecoil is independent of MagicSpells,
 
 ## Optional aiming
 
-[Aiming and firing configuration](docs/en/aim-and-input.md) covers right-click AutoFire, left-click ADS, weapon-scoped recoil reduction and transient speed modifiers. The primary CrackShot-style mode refills a five-tick firing buffer without changing the gun item. Its left-click Slowness scope keeps the configured recoil unchanged and slows movement while scoped. Native-use and timeout input modes and abilities-packet FOV remain optional. Scope visibility depends on client FOV Effects settings; it is not native spyglass magnification. Existing Buff firing stays available. See the [gun-plugin comparison](docs/en/input-comparison.md) and [Paimon firing example](examples/right-click-paimon.yml). Exact left-click HOLD and automatic spread overrides remain excluded.
+[Aiming and firing configuration](docs/en/aim-and-input.md) covers right-click AutoFire, left-click ADS, weapon-scoped recoil reduction and transient speed modifiers. The primary CrackShot-style mode refills a five-tick firing buffer without changing the gun item. Its left-click Slowness scope keeps the configured recoil unchanged and slows movement while scoped. Native-use and timeout input modes and abilities-packet FOV remain optional. Scope visibility depends on client FOV Effects settings; it is not native spyglass magnification. Existing Buff firing stays available. See the [gun-plugin comparison](docs/en/input-comparison.md) and [Paimon firing example](examples/right-click-paimon.yml). Configure [beam spread by aim and movement and per-shot hit limits](docs/en/hit-detection.md#connect-an-existing-beamspell) on BeamHitSpell.

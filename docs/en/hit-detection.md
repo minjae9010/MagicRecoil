@@ -65,13 +65,22 @@ MyGun_Beam:
   relative-offset: 0, 1.62, 0
   max-distance: 64
   stop-on-hit-entity: false
+  max-entities-hit: 2
   stop-on-hit-ground: true
+  beam-spread-by-state:
+    aim-spell: MyGun_Aim
+    aimed: 0
+    unaimed: 0.018
+    moving: {horizontal: 0.045, vertical: 0.03}
   spell: "MyGun_Hit(targeting=entity_from_location)"
 ```
 
 `BeamHitSpell` extends MagicSpells' native `BeamSpell`, which still runs its effects, ground callback, range, target conditions, and piercing. Point `spell` directly at a synchronous `HitSpell` callback. The callback uses the sampled beam segment to recover entry into the target's body box. A radius-only collision counts as a bodyshot. Damage falloff uses the straight-line distance from the beam's origin to the impact. Set recoil's `require-success-of` to `MyGun_Beam`.
 
 See the [complete Paimon beam configuration](../../examples/spells-paimon-beam.yml).
+
+- `max-entities-hit` defaults to `0` for unlimited hits. A positive value limits distinct targets per beam cast after target filters and cancellations. `stop-on-hit-entity: true` still stops at the first accepted target. Beam travel, ground, and end effects can continue beyond the last accepted target.
+- `beam-spread-by-state` is optional. `aim-spell` names this weapon's `AimSpell`. At launch, directional input (forward/back/strafe) selects `moving` even during ADS. Without a configured `moving` value, the beam uses `aimed` or `unaimed`. Each value accepts one number for both axes or a mapping with `horizontal` and `vertical`. `0` explicitly disables spread on that axis. A missing state and non-player casts use the native `beam-spread` and per-axis settings, including MagicSpells expressions. Values use the native beam spread units and depend on `interval`.
 
 ## Direction and headshot rules
 

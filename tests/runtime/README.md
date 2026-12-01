@@ -44,7 +44,7 @@ The default port is 25587; override it with `--port`. The script installs [spell
 
 Logs stay in the work directory and both child processes stop in a `finally` block. This is a functional regression check; it does not establish client rendering, production protection-plugin behavior, or network performance. See [hit setup](../../docs/en/hit-detection.md) / [한국어 설정](../../docs/ko/hit-detection.md).
 
-Beam checks cover a headshot after reload, a headshot on the first beam step, and a radius-only hit classified as a bodyshot.
+Beam checks cover a headshot after reload, a headshot on the first beam step, a radius-only bodyshot, and the per-shot limit with three villagers in a line. The test also measures the actual beam particle coordinates for unaimed, stationary ADS, and moving ADS shots and verifies that releasing movement restores the aimed spread.
 
 ## Protocol checks
 
@@ -139,4 +139,6 @@ The same `spells-aim.yml` / `aim-check.cjs` fixture includes native-use diamond-
 
 ## CrackShot controls fixture
 
-The same fixture now includes BUFFERED_CLICK on a golden hoe with custom model/data and left-click SLOWNESS scope. It asserts a three-round five-tick buffer at interval 2, full 1.5-degree recoil while scoped, repeated refills/draining, unchanged item hash, no component preparation/native-use state, potion ON/OFF, previous-duration restoration, newer external-effect preservation and slot/reload cleanup. The primary Paimon examples use this layout; NATIVE_USE and REPEATED_CLICK remain explicit alternatives. See [evidence](../../docs/en/testing.md#crackshot-controls-verification) / [한국어](../../docs/ko/testing.md#crackshot-조작-검증).
+The same fixture includes BUFFERED_CLICK on a golden hoe with custom model/data, left-click SLOWNESS zoom and the ACOG overlay. It asserts a three-round five-tick buffer at interval 2, full 1.5-degree recoil while scoped, repeated refills/draining, unchanged server item hash, no native-use state, potion ON/OFF, previous-duration restoration and newer external-effect preservation. Only the aiming client receives an ACOG hotbar view. The fixture checks that it persists while firing and clears on toggle, hotbar switch, weapon reload and MagicSpells reload. The primary Paimon examples use the same firing layout. See [evidence](../../docs/en/testing.md#crackshot-controls-verification) / [한국어](../../docs/ko/testing.md#crackshot-조작-검증).
+
+The iron-hoe fixture enables 8x FOV magnification with the sniper overlay. It checks the outgoing FOV factor of 0.125, unchanged server movement and item data, player isolation, and restoration on weapon reload and hotbar switch.

@@ -1,20 +1,21 @@
 package dev.magicrecoil.aiming;
 
+import net.kyori.adventure.key.Key;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.List;
 import java.util.Locale;
 
-/** Literal, per-weapon ADS settings. Zoom is an explicitly opted-in client FOV effect. */
+/** Literal, per-weapon ADS settings. Scope texture and FOV can be configured independently. */
 public record AimSettings(boolean enabled, boolean toggle, boolean cancelOnItemSwap, boolean cancelOnHandSwap,
                           double movementSpeedMultiplier, double recoilMultiplier, List<String> recoilSpells,
                           List<String> stopOnSpells, List<String> stopOnBuffEnd, boolean zoomEnabled, double fovFactor,
-                          ZoomMode zoomMode, int slownessAmplifier) {
+                          ZoomMode zoomMode, int slownessAmplifier, Key scopeTexture) {
     public enum ZoomMode { SLOWNESS, FOV_EFFECT }
     public AimSettings {
         range("movement-speed-multiplier", movementSpeedMultiplier, 0.01, 1);
         range("recoil-multiplier", recoilMultiplier, 0, 1);
-        range("zoom.fov-factor", fovFactor, 0.55, 1);
+        range("Effective FOV factor", fovFactor, 0.1, 1);
         if (slownessAmplifier < 0 || slownessAmplifier > 5) throw new IllegalArgumentException("zoom.slowness-amplifier must be an integer in [0, 5]");
         recoilSpells = List.copyOf(recoilSpells);
         stopOnSpells = List.copyOf(stopOnSpells);
@@ -29,7 +30,7 @@ public record AimSettings(boolean enabled, boolean toggle, boolean cancelOnItemS
             throw new IllegalArgumentException("Death and logout cleanup cannot be disabled");
         }
         boolean zoom = bool(config, "zoom.enabled", false);
-        if (config.contains("zoom.level")) throw new IllegalArgumentException("zoom.level is not an optical magnification contract; use zoom.mode and its mode-specific settings");
+        if (config.contains("zoom.level")) throw new IllegalArgumentException("Use zoom.magnification with zoom.mode: FOV_EFFECT");
         Object rawMode = config.get("zoom.mode", "");
         if (!(rawMode instanceof String textMode) || (zoom && textMode.isBlank())) throw new IllegalArgumentException("Enabled zoom requires explicit zoom.mode: SLOWNESS or FOV_EFFECT");
         ZoomMode mode;
@@ -42,7 +43,31 @@ public record AimSettings(boolean enabled, boolean toggle, boolean cancelOnItemS
                 number(config, "movement-speed-multiplier", mode == ZoomMode.SLOWNESS ? 1 : 0.65),
                 number(config, "recoil-multiplier", mode == ZoomMode.SLOWNESS ? 1 : 0.5),
                 names(config, "recoil-spells"), names(config, "stop-on-spells"), names(config, "stop-on-buff-end"),
-                zoom, number(config, "zoom.fov-factor", 0.65), mode, (int) amplifier);
+                zoom, readFovFactor(config, mode), mode, (int) amplifier, texture(config));
+    }
+
+    private static double readFovFactor(ConfigurationSection config, ZoomMode mode) {
+        if (config.contains("zoom.magnification")) {
+            if (mode != ZoomMode.FOV_EFFECT || config.contains("zoom.fov-factor")) {
+                throw new IllegalArgumentException("Set zoom.magnification only with FOV_EFFECT and omit zoom.fov-factor");
+            }
+            double magnification = number(config, "zoom.magnification", 1);
+            range("zoom.magnification", magnification, 1, 10);
+            return 1.0 / magnification;
+        }
+        double factor = number(config, "zoom.fov-factor", 0.65);
+        range("zoom.fov-factor", factor, 0.55, 1);
+        return factor;
+    }
+
+    private static Key texture(ConfigurationSection config) {
+        if (!config.contains("scope")) return null;
+        var scope = config.getConfigurationSection("scope");
+        if (scope == null || !(scope.get("texture") instanceof String texture) || texture.endsWith(".png")
+                || !texture.matches("[a-z0-9_.-]+:[a-z0-9/_.-]+") || !Key.parseable(texture)) {
+            throw new IllegalArgumentException("scope.texture must be a namespaced texture key without the .png extension");
+        }
+        return Key.key(texture);
     }
 
     private static List<String> names(ConfigurationSection config, String key) {

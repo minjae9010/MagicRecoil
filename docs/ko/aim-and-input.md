@@ -15,6 +15,7 @@
 - [기존 Buff 총기와 반동 연동](#기존-buff-총기와-반동-연동)
 - [우클릭 자동 사격](#우클릭-자동-사격)
 - [CrackShot식 Slowness 확대](#crackshot식-slowness-확대)
+- [1인칭 스코프 이미지](#1인칭-스코프-이미지)
 - [선택 FOV 확대](#선택-fov-확대)
 - [좌클릭과 탄퍼짐의 한계](#좌클릭과-탄퍼짐의-한계)
 - [검증](#검증)
@@ -30,8 +31,9 @@
 | 반동 감소 | 플레이어와 반동 주문별로 새 발사에 배율 적용, 기존 패턴·growth 보존 |
 | 좌클릭 HOLD 자동 사격 | 제외: 일반 공격 버튼의 해제 순간을 알리는 공통 프로토콜 신호가 없음 |
 | 선택 FOV 확대 | CrackShot식 Slowness 조준 또는 선택 abilities 패킷 효과. 실제 망원경 아님 |
+| 1인칭 스코프 이미지 | AimSpell마다 텍스처 지정 가능 |
 | 우클릭 연사 | 기본은 입력으로 보충하는 5틱 발사 버퍼. 기본 사용·타임아웃도 선택 가능 |
-| 자동 탄퍼짐 감소 | 제외: 이 애드온에서 범용적인 플레이어별 spread 재정의 방법이 검증되지 않음 |
+| 조준·이동 상태별 빔 탄퍼짐 | [BeamHitSpell](hit-detection.md#기존-beamspell에-연결)에서 무기별로 선택 설정 |
 
 ## 바인딩과 전체 설정
 
@@ -68,11 +70,13 @@ Gun_StopAim:
 | `recoil-spells` | 활성화 시 필수 | 이 총기의 RecoilSpell 내부 이름 1–128개. 대소문자 구분 없음 |
 | `stop-on-spells` | `[]` | 주문 이름 최대 128개. 해당 주문의 실패를 포함한 시전 시도 시 조준 종료 |
 | `stop-on-buff-end` | `[]` | Buff 이름 최대 128개. 해당 플레이어의 BuffEndEvent에서 종료 |
+| `scope.texture` | 미지정 | `.png`를 뺀 네임스페이스 포함 텍스처 키 |
 | `zoom.enabled` | `false` | Boolean. 선택 FOV 효과 활성화 |
 | `zoom.mode` | 미지정 | 확대 활성화 시 `SLOWNESS` 또는 `FOV_EFFECT` 명시 필수 |
 | `zoom.slowness-amplifier` | `2` | SLOWNESS 전용 정수 `[0, 5]`. 2는 Slowness III이며 광학 3배 아님 |
 | `zoom.fov-factor` | `0.65` | 유한 숫자 `[0.55, 1]`. 다른 FOV 영향이 없고 지상·FOV 효과 100%일 때 목표 시야 계수 |
-| `zoom.level` | 미지원 | 정확한 광학 배율 계약이 아니므로 fov-factor 사용 |
+| `zoom.magnification` | 미지정 | `FOV_EFFECT` 전용 유한 숫자 `[1, 10]`. `zoom.fov-factor` 대신 지정 |
+| `zoom.level` | 미지원 | 배율은 `zoom.magnification` 사용 |
 | `trigger` | 미지원 | 조준은 MagicSpells의 `left-click-cast-item` 사용 |
 
 Boolean·숫자는 문자열이 아닌 YAML 리터럴입니다. 그 외 MagicSpells 옵션은 MagicSpells가 처리합니다. StopAimSpell에는 애드온 전용 옵션이 없습니다. 일시 중지 상태를 포함한 해당 플레이어의 조준을 해제하고, 반동과 발사 Buff는 변경하지 않습니다. 기존 StopRecoilSpell과 `/magicrecoil reset`은 기존처럼 반동만 정리합니다.
@@ -128,17 +132,69 @@ Beta 18 [`Subspell`](https://github.com/TheComputerGeek2/MagicSpells/blob/4.0-Be
 
 조준 중 10틱 길이의 Slowness를 갱신합니다. 조준 종료 시 현재 적용한 효과를 제거하고, 이전 활성 Slowness는 경과한 틱을 뺀 남은 시간으로 복원하며 무한 지속도 보존합니다. 기존 효과가 더 강하거나 같거나 숨은 효과 체인이 있으면 그대로 둡니다. 외부 플러그인의 교체·제거는 우선하며 해당 조준 세션의 추가 갱신을 중지합니다. 다른 포션 종류는 건드리지 않고 취소된 포션 이벤트도 존중합니다. 슬롯·F·사망·로그아웃·리로드·정상 종료에서 정리하며, 갱신이 끊긴 뒤 애드온 감속이 남더라도 최대 10서버 틱입니다. 강제 종료 후 백업된 이전 효과의 복구까지 보장하는 것은 아닙니다.
 
+## 1인칭 스코프 이미지
+
+동봉한 [`assets/` 폴더](../../examples/scope-assets/assets)를 기존 리소스팩 루트에 병합하고 기존 `pack.mcmeta`를 유지하세요. 무기의 `left-click-cast-item`을 처리하는 기존 `AimSpell`에 아래 설정을 추가합니다.
+
+```yaml
+scope:
+  texture: magicrecoil:scope/acog
+```
+
+| 텍스처 키 | 이미지 | 확대 설정 예시 |
+| --- | --- | ---: |
+| `magicrecoil:scope/red_dot` | 주변 시야가 열린 레드닷과 발광 조준점 | 1.25 |
+| `magicrecoil:scope/green_reflex` | 상단이 열린 프레임과 초록 삼각 조준점 | 1.25 |
+| `magicrecoil:scope/holographic` | 사각 하우징과 주황색 링·도트 | 1.5 |
+| `magicrecoil:scope/acog` | 원형 렌즈, 붉은 쉐브론과 낙차 눈금 | 4 |
+| `magicrecoil:scope/prism` | 육각 렌즈와 청록색 쉐브론 | 3 |
+| `magicrecoil:scope/lpvo` | 넓은 원형 렌즈와 분할 링·거리 눈금 | 4 |
+| `magicrecoil:scope/digital` | 와이드 바이저와 하늘색 다이아몬드 조준점 | 5 |
+| `magicrecoil:scope/sniper` | 좁은 시야 마스크와 눈금 십자선 | 8 |
+| `magicrecoil:scope/gilded` | 체임버의 ‘역작’에서 영감을 받은 금장 팔각 렌즈와 분할 조준선 | 6 |
+
+표의 배율은 `zoom.mode: FOV_EFFECT`에서 사용할 수 있는 `zoom.magnification` 예시입니다. 이미지와 확대 배율은 각각 지정합니다. [라이엇 체임버 소개](https://playvalorant.com/ko-kr/agents/chamber/)
+
+직접 만든 `assets/myguns/textures/optics/rifle.png`는 `scope.texture: myguns:optics/rifle`로 지정합니다. 좌클릭 조준에 성공하면 1인칭 화면에 표시되고, 다시 토글하거나 `stop-on-spells`에 지정된 재장전 주문을 실행하면 사라집니다. 기존 확대 옵션과 함께 사용할 수 있습니다. 기본 이미지는 16:9 기준이며 Minecraft는 화면 비율에 맞춰 이미지를 늘립니다.
+
+표시용 핫바 데이터는 조준한 플레이어에게만 보냅니다. 실제 총기와 방어구는 그대로입니다. 핫바를 바꾸면 이전 슬롯의 표시가 복원되고, 인벤토리 상호작용이나 게임 모드 변경 시 조준을 해제합니다.
+
 ## 선택 FOV 확대
 
-클라이언트 설정에 영향을 받는 확대가 필요할 때만 `zoom.enabled: true`, `zoom.mode: FOV_EFFECT`, `zoom.fov-factor`를 지정하세요. Paper 1.21.11 어댑터는 현재 실제 abilities를 복제하고 기본 게임의 FOV 계산에 쓰이는 송신 패킷의 walking-speed 값만 조정합니다. 서버의 walk speed·속성 기본값을 바꾸거나 Slowness·포션 효과를 건드리지 않습니다. 비행·크리에이티브 플래그도 복사합니다. 활성화 중 매 틱 갱신하며 해제 시 다른 플러그인이 바꾼 값을 포함한 현재 실제 abilities로 복원합니다.
+![Minecraft 1.21.11에서 같은 표적을 1배부터 10배까지 촬영한 화면](../media/scope-zoom-comparison.jpg)
 
-클라이언트 FOV 효과 **100%**, 지상 상태의 이동 관련 기본 식은 `(movementAttribute / packetWalkingSpeed + 1) / 2`입니다. 현재 이동 속성과 목표 시야 계수로 양수·유한 패킷 값을 계산합니다. FOV 효과 **0%**에서는 확대가 보이지 않습니다. 비행·달리기·클라이언트 모드와 다른 FOV 영향에 따라 최종 화면이 달라집니다. 실제 망원경 확대·오버레이나 정확한 광학 2배 줌을 보장하지 않습니다. ProtocolLib을 추가하지 않으며 다른 플러그인의 abilities 패킷과 경쟁할 수 있습니다. 실제 렌더링·안티치트 환경은 게임 내 검증이 필요합니다.
+같은 위치에서 약 44블록 거리의 표적을 저격 스코프로 촬영했습니다. 클라이언트 FOV 효과는 100%입니다. 사용하려면 현재 소스에서 빌드한 JAR을 서버에 설치하세요. [빌드 방법](../../README.ko.md#gradle-빌드)
+
+1. 제공된 [`assets/` 폴더](../../examples/scope-assets/assets)를 기존 리소스팩에 합치고 플레이어에게 갱신된 팩을 배포합니다.
+2. 무기의 기존 `AimSpell`에서 `left-click-cast-item`을 유지하고 아래 `scope`와 `zoom` 블록을 설정합니다. 재장전으로 조준을 끝내려면 해당 무기의 재장전 주문을 `stop-on-spells`에 넣습니다.
+3. 서버 콘솔에서 `ms reload`를 실행한 뒤 무기를 들고 좌클릭하여 조준을 켜고 끕니다. 설정한 확대 강도를 보려면 클라이언트 FOV 효과를 100%로 설정합니다.
+
+```yaml
+scope:
+  texture: magicrecoil:scope/sniper
+zoom:
+  enabled: true
+  mode: FOV_EFFECT
+  magnification: 8
+```
+
+`magnification`과 기존 `fov-factor` 중 하나를 지정하세요.
+
+| 스코프 | `scope.texture` | `zoom.magnification` 예시 |
+| --- | --- | --- |
+| 레드닷 | `magicrecoil:scope/red_dot` | `1.25` |
+| ACOG | `magicrecoil:scope/acog` | `4` |
+| 저격 | `magicrecoil:scope/sniper` | `8` |
+
+지상에서 다른 FOV 변화가 없고 클라이언트의 FOV 효과가 **100%**라면 시야각에 `1 / magnification`을 적용합니다. 화면 속 표적 크기는 플레이어의 기본 FOV에 따라 달라집니다. FOV 효과가 **0%**면 스코프 이미지는 표시되고 시야각은 그대로입니다.
+
+Paper 어댑터는 실제 abilities를 복제한 후 기본 게임의 FOV 식 `(movementAttribute / packetWalkingSpeed + 1) / 2`에 맞춰 송신 패킷의 walking-speed 필드를 계산합니다. 강한 줌에는 음수도 사용하고, 정확히 2배인 경우에는 가까운 유한 값으로 보냅니다. 서버에 적용된 실제 이동속도와 abilities는 그대로이며, 조준 해제 시 현재 서버 값으로 복원합니다.
 
 ## 좌클릭과 탄퍼짐의 한계
 
 일반적인 좌클릭의 정확한 HOLD 연사는 계속 제외합니다. Paper Input에는 공격 버튼 상태가 없고 블록 파괴·아이템 사용 해제는 공통 공격 해제 신호가 아닙니다. 우클릭의 실제 사용 상태에는 활용 가능한 해제 신호가 있고, 버퍼와 타임아웃 방식은 별도로 표시한 반복 입력 모드입니다. CrackShot의 발사 작업 버퍼와 Slowness 조준을 포함한 [기존 총기 구현 비교](input-comparison.md)를 참고하세요.
 
-BeamSpell의 비공개 ConfigData spread는 총기 작성자가 동적으로 구성할 수 있지만 이 애드온은 범용적인 플레이어별 재정의를 추가하거나 공유 spread 필드를 고치지 않습니다. 자동 탄퍼짐 감소는 제외합니다.
+[BeamHitSpell](hit-detection.md#기존-beamspell에-연결)에서 정조준·비조준·이동 상태별 탄퍼짐을 설정할 수 있습니다. AimSpell의 반동 설정은 빔 탄퍼짐과 별도로 적용됩니다.
 
 ## 검증
 
