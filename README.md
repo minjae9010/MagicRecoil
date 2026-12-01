@@ -17,6 +17,7 @@ Set weapon-specific 1×–10× zoom, beam spread by aim state, and per-shot hit 
 
 - [Headshots, directions, distance damage and hit spells](#headshots-directions-distance-damage-and-hit-spells)
 - [Right-click fire and left-click zoom](#right-click-fire-and-left-click-zoom)
+- [First-person scopes](#first-person-scopes)
 - [Recoil demo](#recoil-demo)
 - [Requirements](#requirements)
 - [Install](#install)
@@ -68,6 +69,14 @@ Merge [right-click-paimon.yml](examples/right-click-paimon.yml) and [aim-paimon.
 Set `zoom.magnification` on the weapon's AimSpell for **1×–10× FOV zoom**. [Setup and in-game comparison](docs/en/aim-and-input.md#optional-fov-zoom).
 
 The client FOV Effects setting controls the strength of zoom. At 0%, the view does not magnify. The current alpha passes 242 unit tests and the Paper ADS and hit integration checks. [Test evidence](docs/en/testing.md#scope-magnification-and-beam-validation).
+
+## First-person scopes
+
+Choose from **25 scope overlays**, including red dot, holographic, prism, classic sniper, and Gilded designs. Merge the [scope assets](examples/scope-assets/assets) into your resource pack and set `scope.texture` in the weapon's `AimSpell`.
+
+![Minecraft 1.21.11 screenshots showing Red Dot at 1.25×, Prism at 3×, Sniper at 8×, and Gilded at 6×](docs/media/scope-in-game-preview.jpg)
+
+The screenshots use the same target and camera position, with FOV Effects at 100%. [All 25 in-game views and texture keys](docs/en/aim-and-input.md#first-person-scope-artwork).
 
 ## Recoil demo
 
