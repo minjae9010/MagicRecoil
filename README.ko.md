@@ -10,7 +10,7 @@
 
 처음 사용하면 **[빠른 시작](docs/ko/getting-started.md)**부터 읽으세요. 수평 반동 문제는 **[증상별 진단](docs/ko/troubleshooting.md)**, 전체 문서 탐색은 **[문서 안내](docs/ko/README.md)** 또는 **[Wiki](https://github.com/minjae9010/MagicRecoil/wiki)**에서 시작할 수 있습니다.
 
-이 버전부터 `HitSpell`의 `damage`에 MagicSpells 변수와 수식을 사용할 수 있습니다. [v0.3.0-alpha.4](https://github.com/minjae9010/MagicRecoil/releases/tag/v0.3.0-alpha.4)
+이번 알파 버전에서 무기별 1~10배 줌, 조준 상태별 빔 탄퍼짐, 한 발당 최대 명중 수를 설정할 수 있습니다. [v0.3.0-alpha.5 및 적용 방법](https://github.com/minjae9010/MagicRecoil/releases/tag/v0.3.0-alpha.5)
 
 <!-- toc:start -->
 ## 목차
@@ -65,9 +65,9 @@ MyGun_Hit:
 
 기존 총기 설정에 [right-click-paimon.yml](examples/right-click-paimon.yml)과 [aim-paimon.yml](examples/aim-paimon.yml)을 병합하세요. 현재 magic item, 탄약 변수, 재장전 조건, 발사체·소리·반동 주문을 유지합니다. 기존 사격 Buff의 마우스 바인딩을 제거하여 연사 루프를 하나만 실행하고, 이벤트 없는 direct 재장전에는 StopAutoFireSpell을 맨 앞에서 호출하세요. [전체 설정과 연동 안내](docs/ko/aim-and-input.md)에서 세부 옵션과 이전 조작을 설명합니다.
 
-개발 빌드에서는 무기마다 스코프 텍스처와 **1~10배 FOV 줌**을 지정할 수 있습니다. 동봉한 `assets/`를 기존 리소스팩에 합치고 해당 무기의 AimSpell에 `scope.texture`와 `zoom.magnification`을 설정하세요. [적용 방법과 실제 게임 비교](docs/ko/aim-and-input.md#선택-fov-확대) · [개발 버전 빌드](#gradle-빌드).
+무기의 AimSpell에 `zoom.magnification`을 지정하면 **1~10배 FOV 줌**을 적용할 수 있습니다. [적용 방법과 실제 게임 비교](docs/ko/aim-and-input.md#선택-fov-확대).
 
-클라이언트 모드와 ProtocolLib은 필요 없습니다. BUFFERED_CLICK 모드는 총기를 망원경으로 바꾸거나 사용 컴포넌트를 붙이지 않습니다. 클라이언트 FOV 효과가 0%면 화면 확대는 보이지 않으며 시각적인 확대 정도와 전체 운영 총기는 게임 내 확인이 필요합니다. 현재 릴리즈는 자동 테스트 216개를 통과했으며, 기존 연사·줌의 실제 Paper 입력·탄약/반동·포션 복원·재시작 검증 기록도 유지합니다. [검증 결과](docs/ko/testing.md#crackshot-조작-검증)를 참고하세요.
+클라이언트의 FOV 효과 설정에 따라 확대 강도가 달라집니다. 0%에서는 시야각이 그대로입니다. 이번 알파 버전은 단위 테스트 242개와 Paper 조준·명중 통합 테스트를 통과했습니다. [검증 결과](docs/ko/testing.md#스코프-배율과-빔-검증).
 
 ## 반동 테스트 GIF
 
@@ -94,7 +94,7 @@ MyGun_Hit:
 
 ## 설치
 
-1. 아래 방법으로 현재 `MagicRecoil-0.3.0-alpha.4.jar`를 빌드하거나, [Releases](https://github.com/minjae9010/MagicRecoil/releases)에서 필요한 호환 범위의 배포본을 선택합니다.
+1. 아래 방법으로 현재 `MagicRecoil-0.3.0-alpha.5.jar`를 빌드하거나, [Releases](https://github.com/minjae9010/MagicRecoil/releases)에서 필요한 호환 범위의 배포본을 선택합니다.
 2. 서버를 종료하고 MagicSpells와 함께 `plugins/`에 넣습니다. `plugins/MagicSpells/` 안에는 중복 JAR을 넣지 않습니다.
 3. `plugins/MagicSpells/spells-recoil.yml`에 다음 주문을 작성합니다.
 
@@ -224,7 +224,7 @@ JDK 21을 설치하고 `JAVA_HOME`을 설정합니다. 최초 빌드는 Gradle, 
 ./gradlew clean build
 ```
 
-설치할 파일은 `build/libs/MagicRecoil-0.3.0-alpha.4.jar`입니다. `-sources.jar`는 소스 배포용입니다. 완성 JAR에는 Paper, Minecraft, MagicSpells, ProtocolLib, EffectLib을 포함하지 않습니다. `./gradlew test`의 보고서는 `build/reports/tests/test/index.html`에 생성됩니다. GitHub Actions에서도 Linux와 Windows 빌드·테스트를 수행합니다.
+설치할 파일은 `build/libs/MagicRecoil-0.3.0-alpha.5.jar`입니다. `-sources.jar`는 소스 배포용입니다. 완성 JAR에는 Paper, Minecraft, MagicSpells, ProtocolLib, EffectLib을 포함하지 않습니다. `./gradlew test`의 보고서는 `build/reports/tests/test/index.html`에 생성됩니다. GitHub Actions에서도 Linux와 Windows 빌드·테스트를 수행합니다.
 
 ## 도입 전에 확인할 한계
 

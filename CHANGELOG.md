@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+## 0.3.0-alpha.5 — 2026-12-01
+
 - Add per-weapon BeamHitSpell spread for aimed, unaimed, and moving shots, plus an optional per-shot target limit.
-- Add helmet-free first-person scope textures for AimSpell. Include red-dot, ACOG, and sniper artwork to merge into an existing resource pack.
+- Add optional helmet-free first-person scope overlays to AimSpell.
 - Add per-weapon FOV magnification from 1× to 10×, with the existing left-click toggle and reload cleanup. Document setup and include a comparison captured in Minecraft 1.21.11.
 
 ## 0.3.0-alpha.4 — 2026-11-23

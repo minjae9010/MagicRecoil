@@ -10,7 +10,7 @@ MagicRecoil adds a custom `RecoilSpell`. Keep your projectile, ammunition, damag
 
 Start with **[Getting started](docs/en/getting-started.md)**. For missing yaw, open **[Troubleshooting](docs/en/troubleshooting.md)**; use the **[documentation map](docs/en/README.md)** or **[Wiki](https://github.com/minjae9010/MagicRecoil/wiki)** to browse all topics.
 
-This release adds MagicSpells variables and arithmetic to `HitSpell` damage. [v0.3.0-alpha.4](https://github.com/minjae9010/MagicRecoil/releases/tag/v0.3.0-alpha.4)
+Set weapon-specific 1×–10× zoom, beam spread by aim state, and per-shot hit limits in the latest alpha. [v0.3.0-alpha.5 and setup](https://github.com/minjae9010/MagicRecoil/releases/tag/v0.3.0-alpha.5)
 
 <!-- toc:start -->
 ## On this page
@@ -65,9 +65,9 @@ Validation: **216 automated tests** and all **92 two-player PvP/pose cases passe
 
 Merge [right-click-paimon.yml](examples/right-click-paimon.yml) and [aim-paimon.yml](examples/aim-paimon.yml) into the existing gun configuration. Keep the current magic item, ammunition variables, reload conditions, projectile, sound and recoil spells. Remove the old firing Buff's mouse bindings so only one firing loop runs. Direct/eventless reload chains must call StopAutoFireSpell first. [Full settings and integration](docs/en/aim-and-input.md) explain the options and legacy controls.
 
-The development build adds weapon-specific scope textures and **1×–10× FOV zoom**. Merge the provided `assets/` folder into your resource pack and set `scope.texture` and `zoom.magnification` on the weapon's AimSpell. [Setup and in-game comparison](docs/en/aim-and-input.md#optional-fov-zoom) · [Build the development version](#build-from-source).
+Set `zoom.magnification` on the weapon's AimSpell for **1×–10× FOV zoom**. [Setup and in-game comparison](docs/en/aim-and-input.md#optional-fov-zoom).
 
-No client mod or ProtocolLib is required. The item is not converted to a spyglass or prepared with use components in BUFFERED_CLICK mode. Zoom depends on the client's FOV Effects setting; 0% disables visible magnification. Its rendered strength and the complete production gun still require in-game acceptance. The current release passes 216 automated tests; the retained firing/scope features also have earlier real Paper input, ammo/recoil, potion-restoration and restart evidence; see [test evidence](docs/en/testing.md#crackshot-controls-verification).
+The client FOV Effects setting controls the strength of zoom. At 0%, the view does not magnify. The current alpha passes 242 unit tests and the Paper ADS and hit integration checks. [Test evidence](docs/en/testing.md#scope-magnification-and-beam-validation).
 
 ## Recoil demo
 
@@ -94,7 +94,7 @@ Version equality locks have been removed. Newer releases are accepted when the r
 
 ## Install
 
-1. Build the current `MagicRecoil-0.3.0-alpha.4.jar` below, or select a release with the required compatibility from [Releases](https://github.com/minjae9010/MagicRecoil/releases).
+1. Build the current `MagicRecoil-0.3.0-alpha.5.jar` below, or select a release with the required compatibility from [Releases](https://github.com/minjae9010/MagicRecoil/releases).
 2. Stop the server. Put the JAR in `plugins/` alongside MagicSpells. Do not place another copy inside `plugins/MagicSpells/`.
 3. Put the following spell in `plugins/MagicSpells/spells-recoil.yml`:
 
@@ -222,7 +222,7 @@ Install a JDK 21 and set `JAVA_HOME` to it. The first build needs internet acces
 .\gradlew.bat clean build
 ```
 
-Output: `build/libs/MagicRecoil-0.3.0-alpha.4.jar`. The `-sources.jar` is source code, not a server plugin. The plugin JAR does not bundle Paper, Minecraft, MagicSpells, ProtocolLib, or EffectLib. It declares Mojang mappings for Paper's runtime. `reobfJar` is not needed for this target.
+Output: `build/libs/MagicRecoil-0.3.0-alpha.5.jar`. The `-sources.jar` is source code, not a server plugin. The plugin JAR does not bundle Paper, Minecraft, MagicSpells, ProtocolLib, or EffectLib. It declares Mojang mappings for Paper's runtime. `reobfJar` is not needed for this target.
 
 `./gradlew test` runs automated tests; the HTML report is `build/reports/tests/test/index.html`. GitHub Actions builds and tests on Linux and Windows and uploads the plugin and source JARs. See [Development](docs/en/development.md).
 
