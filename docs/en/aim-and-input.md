@@ -79,7 +79,7 @@ The binding uses MagicSpells' normal spellbook/permission checks, `hardCast`, co
 | `zoom.level` | Unsupported | Use `zoom.magnification` to set a zoom ratio |
 | `trigger` | Unsupported | Use MagicSpells' `left-click-cast-item` for ADS |
 
-All flags are literal YAML booleans and numeric options are literal YAML numbers. Unknown MagicSpells options remain MagicSpells' responsibility. StopAimSpell has no addon-specific options: it ends that player's ADS, including suspended ADS, without changing recoil or firing buffs. Existing StopRecoilSpell and `/magicrecoil reset` retain their recoil-only behavior.
+All flags are literal YAML booleans and numeric options are literal YAML numbers. MagicSpells handles its own options. StopAimSpell ends that player's ADS, including suspended ADS, without changing recoil or firing buffs. StopRecoilSpell cancels pending recoil and blocks new recoil for the rest of the tick. `/magicrecoil reset <player>` clears both recoil and aim. Use StopAutoFireSpell to stop automatic fire as well.
 
 ## Weapon ownership and restoration
 

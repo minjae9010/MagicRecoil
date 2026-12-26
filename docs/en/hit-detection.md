@@ -67,6 +67,7 @@ MyGun_Beam:
   stop-on-hit-entity: false
   max-entities-hit: 2
   stop-on-hit-ground: true
+  sneak-as-stationary: true
   beam-spread-by-state:
     aim-spell: MyGun_Aim
     aimed: 0
@@ -80,7 +81,8 @@ MyGun_Beam:
 See the [complete Paimon beam configuration](../../examples/spells-paimon-beam.yml).
 
 - `max-entities-hit` defaults to `0` for unlimited hits. A positive value limits distinct targets per beam cast after target filters and cancellations. `stop-on-hit-entity: true` still stops at the first accepted target. Beam travel, ground, and end effects can continue beyond the last accepted target.
-- `beam-spread-by-state` is optional. `aim-spell` names this weapon's `AimSpell`. At launch, directional input (forward/back/strafe) selects `moving` even during ADS. Without a configured `moving` value, the beam uses `aimed` or `unaimed`. Each value accepts one number for both axes or a mapping with `horizontal` and `vertical`. `0` explicitly disables spread on that axis. A missing state and non-player casts use the native `beam-spread` and per-axis settings, including MagicSpells expressions. Values use the native beam spread units and depend on `interval`.
+- Set `sneak-as-stationary` alongside `beam-spread-by-state` on the beam spell. With the default `true`, sneaking with directional input selects `unaimed` unless the player is already aiming, in which case it selects `aimed`. Set it to `false` to use `moving` while sneaking with directional input. Sneak alone always counts as stationary. Configure recoil separately with the same option on `RecoilSpell`.
+- `beam-spread-by-state` is optional. `aim-spell` names this weapon's `AimSpell`. Shots classified as moving take priority over ADS. Without a configured `moving` value, the beam uses `aimed` or `unaimed`. Each value accepts one number for both axes or a mapping with `horizontal` and `vertical`. `0` explicitly disables spread on that axis. A missing state and non-player casts use the native `beam-spread` and per-axis settings, including MagicSpells expressions. Values use the native beam spread units and depend on `interval`.
 
 ## Direction and headshot rules
 

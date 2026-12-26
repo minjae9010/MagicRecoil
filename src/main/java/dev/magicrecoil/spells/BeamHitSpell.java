@@ -12,7 +12,6 @@ import com.nisovin.magicspells.util.config.ConfigData;
 import dev.magicrecoil.MagicRecoilPlugin;
 import dev.magicrecoil.hit.BeamSettings;
 import dev.magicrecoil.hit.HitGeometry;
-import dev.magicrecoil.integration.MovementInput;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -67,7 +66,7 @@ public final class BeamHitSpell extends BeamSpell {
         var plugin = MagicRecoilPlugin.instance();
         var aim = plugin == null ? null : plugin.aimManager();
         boolean aiming = aim != null && aim.isAiming(player, settings.aimSpell());
-        return settings.spread(aiming, MovementInput.isMoving(player));
+        return settings.spread(aiming, settings.movement().isMoving(player));
     }
 
     public void limitTarget(SpellTargetEvent event) {

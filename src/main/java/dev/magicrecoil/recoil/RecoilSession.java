@@ -53,7 +53,11 @@ public final class RecoilSession {
     public RotationDelta next(long now) {
         if (buffer.isEmpty() && expired(now) && settings.autoReturn() && !returning) {
             returning = true;
-            buffer.add(new RotationDelta(-deliveredYaw, -deliveredPitch), settings.steps());
+            // The first (largest) triangular step is 2 / (steps + 1) of the total.
+            // Extend large recoveries just enough to avoid clipping at the per-tick cap.
+            double length = Math.hypot(deliveredYaw, deliveredPitch);
+            int minimumSteps = (int) Math.ceil(2 * length / ImpulseBuffer.MAX_TICK_DEGREES) - 1;
+            buffer.add(new RotationDelta(-deliveredYaw, -deliveredPitch), Math.max(settings.steps(), minimumSteps));
         }
         return buffer.poll();
     }

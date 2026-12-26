@@ -79,7 +79,7 @@ Gun_StopAim:
 | `zoom.level` | 미지원 | 배율은 `zoom.magnification` 사용 |
 | `trigger` | 미지원 | 조준은 MagicSpells의 `left-click-cast-item` 사용 |
 
-Boolean·숫자는 문자열이 아닌 YAML 리터럴입니다. 그 외 MagicSpells 옵션은 MagicSpells가 처리합니다. StopAimSpell에는 애드온 전용 옵션이 없습니다. 일시 중지 상태를 포함한 해당 플레이어의 조준을 해제하고, 반동과 발사 Buff는 변경하지 않습니다. 기존 StopRecoilSpell과 `/magicrecoil reset`은 기존처럼 반동만 정리합니다.
+Boolean·숫자는 YAML 리터럴로 입력합니다. 그 외 MagicSpells 옵션은 MagicSpells가 처리합니다. StopAimSpell에는 애드온 전용 옵션이 없습니다. 일시 중지 상태를 포함한 해당 플레이어의 조준을 해제하고, 반동과 발사 Buff는 변경하지 않습니다. StopRecoilSpell은 남은 반동을 취소하고 같은 틱에 들어오는 새 반동도 차단합니다. `/magicrecoil reset <플레이어>`는 반동과 조준을 모두 해제합니다. 연사까지 중단하려면 StopAutoFireSpell을 함께 호출하세요.
 
 ## 무기 소유와 속도 복원
 

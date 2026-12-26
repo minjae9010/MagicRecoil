@@ -11,6 +11,7 @@ The detailed measurements below are the original 1.21.11/Beta 18 investigation. 
 <!-- toc:start -->
 ## On this page
 
+- [v0.3.0-alpha.7 release checks](#v030-alpha7-release-checks)
 - [v0.3.0-alpha.3 release checks](#v030-alpha3-release-checks)
 - [Hit feature validation](#hit-feature-validation)
 - [Player PvP and swimming/gliding validation](#player-pvp-and-swimminggliding-validation)
@@ -25,6 +26,10 @@ The detailed measurements below are the original 1.21.11/Beta 18 investigation. 
 - [CrackShot controls verification](#crackshot-controls-verification)
 - [Scope magnification and Beam validation](#scope-magnification-and-beam-validation)
 <!-- toc:end -->
+
+## v0.3.0-alpha.7 release checks
+
+On 2026-12-26, the release build passed 258 automated tests. Headless clients on Paper 1.21.11 with MagicSpells 4.0-Beta-18 passed the aim, automatic fire, hit and restart checks and all 92 two-player PvP cases. Coverage includes sneak alone, forward with sneak, opting out, keeping active aim, blocking same-tick recoil and a beam crossing an entire head in one step. Human input and large-server load remain untested.
 
 ## v0.3.0-alpha.3 release checks
 

@@ -43,7 +43,8 @@ Run `/ms reload`, then enter `ms cast as PlayerName Wiki_Recoil` in the server c
 | `recoil` | `2.5` | degrees, 0..45 | Base strength of each kick. Lower it for less camera movement with the same pattern. Zero removes the kick. |
 | `vertical` | `1.0` | multiplier, 0..10 | Scales the pattern’s up/down movement. Zero removes vertical kick. |
 | `horizontal` | `0.4` | multiplier, 0..10 | Scales the pattern’s sideways movement. The `vertical` pattern with default bounds and bias has zero sideways movement, so increasing this alone has no visible effect there. |
-| `moving-recoil-multiplier` | `1.5` | multiplier, 1..10 | Scales both axes when the player holds a movement direction at the time of the shot. Use `1.0` for base recoil while moving. |
+| `moving-recoil-multiplier` | `1.5` | multiplier, 1..10 | Scales both axes for moving shots. Use `1.0` for base recoil while moving. |
+| `sneak-as-stationary` | `true` | boolean | Apply stationary recoil while sneaking (default key Shift), even with directional input. Set to `false` to count directional input while sneaking. Shift alone always counts as stationary. Aim is unaffected. |
 | `smoothness` | `0.5` | fraction, 0..1 | Spreads the same kick over more ticks as you raise it. Values of 0, 0.5 and 1 give 1, 3 and 5 ticks respectively. |
 | `growth` | `0.08` | fraction per shot, 0..1 | Adds a fraction of the base strength with each shot in a burst. At the default, the first three use 100%, 108% and 116% of base strength. |
 | `reset-delay` | `400` | milliseconds, integer 50..60000 | After a gap this long, the next shot starts the pattern again. Increase it to allow longer pauses within a burst. |
@@ -108,7 +109,7 @@ If cancellation for a swap is disabled, the modifiers resume when the original s
 2. For `random`, sample vertical and horizontal coefficients uniformly from their respective min/max intervals. Other patterns calculate coefficients as described below.
 3. The `horizontal` pattern always has zero vertical kick. Other patterns add noise on the vertical axis. Add horizontal noise except for `vertical`, then apply `horizontal-bias` to all patterns.
 4. Clamp both coefficients to their configured min/max bounds.
-5. Multiply by `recoil × (1 + growth × n)` and the corresponding axis multiplier. If the player is holding a movement direction, multiply both axes by `moving-recoil-multiplier`. Negate vertical for Minecraft pitch.
+5. Multiply by `recoil × (1 + growth × n)` and the corresponding axis multiplier. For moving shots, multiply both axes by `moving-recoil-multiplier`. Negate vertical for Minecraft pitch.
 6. For valorant, reduce upward pitch to the remaining valorant-max-rise budget for the session. This budget is independent of mouse input.
 7. If the remaining yaw/pitch vector exceeds max-recoil, scale both axes together. Count this bounded upward amount against the rise budget. Apply the active aim multiplier, then spread the impulse over `s` ticks with weights `(s-i) / (s(s+1)/2)`, for `i = 0..s-1`. Three ticks have weights `1/2, 1/3, 1/6`.
 8. Add into the existing fixed-size tick buffer. Each combined slot is capped to 45 degrees in vector length. Extreme simultaneous bursts intentionally lose excess impulse instead of storing an unbounded debt.
@@ -152,7 +153,7 @@ A configured stop event also invalidates the player's successful-shot receipt an
 
 ## Optional recovery
 
-With `auto-return: true`, recovery starts only after the reset gap and outgoing tail finish. It subtracts the sum of actually delivered deltas over the same step count; the recorded sum is bounded to ±90° per axis. Pitch discarded at the view limit is not recorded. A new shot after the gap cancels recovery and begins a new burst. Weapon switch, reload, death, logout, and reset discard recovery entirely.
+With `auto-return: true`, recovery starts only after the reset gap and outgoing tail finish. It subtracts the sum of actually delivered deltas, bounded to ±90° per axis. Recovery uses `recoil-steps` and adds steps only when necessary to stay within 45° per tick. Pitch discarded at the view limit is not recorded. A new shot after the gap cancels recovery and begins a new burst. Weapon switch, reload, death, logout, and reset discard recovery entirely.
 
 This does not know how much the player compensated with their mouse, so it can overcorrect relative to the intended aim. Leave it off for the requested default behavior.
 

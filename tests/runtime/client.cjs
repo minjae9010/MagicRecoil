@@ -53,7 +53,8 @@ process.stdin.on('data', line => {
     log('slot-input', { slot: Number(a) });
   }
   if (command === 'move') {
-    client.write('player_input', { inputs: { forward: a === 'forward' } });
-    log('movement-input', { forward: a === 'forward' });
+    const inputs = { forward: a === 'forward', shift: a === 'shift' || b === 'shift' };
+    client.write('player_input', { inputs });
+    log('movement-input', inputs);
   }
 });

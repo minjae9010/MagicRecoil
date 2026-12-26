@@ -1,4 +1,4 @@
-# 파이먼 빔 설정 | Paper 1.21.11 / MagicSpells 4.0 Beta 18 / MagicRecoil v0.3.0-alpha.2
+# 파이먼 빔 설정 | Paper 1.21.11 / MagicSpells 4.0 Beta 18 / MagicRecoil v0.3.0-alpha.7
 # shardra:shoot_dot을 사용하려면 해당 데이터 팩을 서버에 설치하세요.
 # 기존 파이먼 YAML을 이 파일로 교체하세요. 기존 공용 변수·스펠과 리소스팩도 필요합니다.
 # 우클릭 연사, 좌클릭 조준 토글, F키 재장전. 연사 간격은 2틱이며 입력 중단 후 5틱 안에 끝납니다.
@@ -221,6 +221,7 @@ Weapon_파이먼_반동:
     helper-spell: true
     recoil: 1.5              # 기본 반동 강도
     moving-recoil-multiplier: 1.5
+    sneak-as-stationary: true  # 쉬프트 이동 중에도 정지 반동 적용
     vertical: 0.4
     horizontal: 0.4  # 수평 배율: 중앙 기준 좌우 양쪽으로 이동
     pattern: valorant        # 프로젝트 근사 패턴; 실제 VALORANT 무기 데이터가 아님
@@ -309,6 +310,7 @@ Weapon_파이먼_PP:  # MagicSpells 빔의 궤적과 관통을 사용합니다.
     max-entities-hit: 2          # 한 발당 최대 명중 대상 수
     stop-on-hit-ground: true     # 블럭 충돌시 정지
     beam-spread: 0               # 숫자 높을수록 낮은 정확도
+    sneak-as-stationary: true  # 쉬프트 이동 중에도 정지 탄퍼짐 적용. 조준 상태는 유지
     beam-spread-by-state:
         aim-spell: Weapon_파이먼_조준
         aimed: 0

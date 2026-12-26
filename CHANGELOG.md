@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.3.0-alpha.7 — 2026-12-26
+
+- Stop queued shots when reloading before the first AutoFire tick, losing weapon eligibility, or replacing the item during activation. Skip idle inventory scans and check material before matching item metadata.
+- Keep explicit StopRecoilSpell stops in effect for the rest of the tick. Extend large automatic returns when necessary to stay within the 45° per-tick limit.
+- Prevent expired Slowness from turning into a permanent effect on aim release.
+- Preserve the entry point when a beam or particle projectile passes through the entire target between samples.
+- Treat sneaking as stationary for recoil and beam spread by default. Set `sneak-as-stationary: false` on a RecoilSpell or BeamHitSpell to keep directional input active while sneaking. Sneaking never changes aim state.
+
 ## 0.3.0-alpha.6 — 2026-12-01
 
 - Stabilize 1× aiming transitions by synchronizing movement and FOV updates. Configured ADS slowdown still applies.

@@ -28,6 +28,8 @@ public final class AutoFireManager implements Listener {
     private List<AutoFireSpell> guns = List.of();
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Set<UUID> observedUses = new HashSet<>();
+    private final Map<UUID, AutoFireSpell> prepared = new HashMap<>();
+    private boolean hasNativeGuns;
     private final Map<UUID, Pulse> pulses = new HashMap<>();
     private static final int BUFFER_TICKS = 5;
     private record Pulse(AutoFireSpell gun, int tick, ArrayDeque<Integer> pending) {
@@ -66,6 +68,7 @@ public final class AutoFireManager implements Listener {
             plugin.getLogger().warning(g.getInternalName() + ": NATIVE_USE requires the Paper USE_EFFECTS API; use BUFFERED_CLICK on this server");
             return false;
         }).toList();
+        hasNativeGuns = guns.stream().anyMatch(g -> g.settings().inputMode() == AutoFireSettings.InputMode.NATIVE_USE);
         if (!guns.isEmpty()) task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1, 1);
     }
     private AutoFireSpell matching(ItemStack item) {
@@ -97,23 +100,43 @@ public final class AutoFireManager implements Listener {
     }
     public boolean start(Player player, AutoFireSpell gun) {
         requireMainThread();
-        if (!plugin.isEnabled() || !guns.contains(gun) || !usable(player, gun)) return false;
+        if (!plugin.isEnabled() || invoking != gun || !isCastingFor(player.getUniqueId())
+                || !guns.contains(gun) || !usable(player, gun)) return false;
         sessions.putIfAbsent(player.getUniqueId(), new Session(player, gun));
         return true;
     }
     private void tick() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID id = player.getUniqueId();
+            if (!hasNativeGuns && !pulses.containsKey(id) && !prepared.containsKey(id)) continue;
             try {
                 ItemStack item = player.getInventory().getItemInMainHand();
                 AutoFireSpell gun = matching(item);
                 if (gun == null || player.isDead() || player.getGameMode() == GameMode.SPECTATOR
                         || !inventoryReady.test(player)) {
-                    stop(id); observedUses.remove(id); restore(player); continue;
+                    discardInput(id);
+                    if (prepared.containsKey(id)) restore(player);
+                    continue;
                 }
-                if (gun.settings().inputMode() == AutoFireSettings.InputMode.NATIVE_USE && !UseItemSupport.prepare(item)) { stop(id); continue; }
-                if (!usable(player, gun)) { stop(id); observedUses.remove(id); pulses.remove(id); continue; }
-                if (observedUses.add(id)) castImmediate(gun, player);
+                if (prepared.containsKey(id) && prepared.get(id) != gun) {
+                    restore(player);
+                    item = player.getInventory().getItemInMainHand();
+                }
+                if (gun.settings().inputMode() == AutoFireSettings.InputMode.NATIVE_USE) {
+                    if (!UseItemSupport.prepare(item)) {
+                        discardInput(id);
+                        if (prepared.containsKey(id)) restore(player);
+                        continue;
+                    }
+                    prepared.put(id, gun);
+                }
+                if (!usable(player, gun)) { discardInput(id); continue; }
+                if (observedUses.add(id)) {
+                    castImmediate(gun, player);
+                    // The start spell and its effects may synchronously change the held item or stop use.
+                    if (!usable(player, gun)) { discardInput(id); continue; }
+                    item = player.getInventory().getItemInMainHand();
+                }
                 Pulse pulse = pulses.get(id);
                 boolean opportunity = gun.settings().inputMode() != AutoFireSettings.InputMode.BUFFERED_CLICK
                         || pulse != null && pulse.consume(Bukkit.getCurrentTick());
@@ -124,7 +147,6 @@ public final class AutoFireManager implements Listener {
                 }
                 int tick = Bukkit.getCurrentTick();
                 if (tick - session.nextShot < 0) continue;
-                // Recheck immediately before calling the whole firing spell. Success gates remain in RecoilSpell.
                 castImmediate(gun.fireSpell(), player);
                 session.nextShot = tick + gun.settings().intervalTicks();
             } catch (RuntimeException error) {
@@ -140,27 +162,44 @@ public final class AutoFireManager implements Listener {
 
     public boolean isCastingFor(UUID player) { return player.equals(invokingPlayer); }
 
-    public void stop(UUID id) { requireMainThread(); sessions.remove(id); }
+    public void stop(UUID id) {
+        requireMainThread();
+        sessions.remove(id);
+        // A click or native use can be pending before the scheduler creates its session.
+        if (pulses.containsKey(id)) observedUses.add(id);
+        else if (prepared.containsKey(id) && !observedUses.contains(id)) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null && player.hasActiveItem() && player.getActiveItemHand() == EquipmentSlot.HAND
+                    && UseItemSupport.marked(player.getActiveItem())) observedUses.add(id);
+        }
+    }
+    private void discardInput(UUID id) {
+        sessions.remove(id);
+        observedUses.remove(id);
+        pulses.remove(id);
+    }
     private void restore(Player player) {
         for (ItemStack item : player.getInventory().getContents()) UseItemSupport.restore(item);
+        prepared.remove(player.getUniqueId());
     }
     private void reset(Player player) {
-        stop(player.getUniqueId()); observedUses.remove(player.getUniqueId()); pulses.remove(player.getUniqueId());
+        discardInput(player.getUniqueId());
         if (UseItemSupport.marked(player.getActiveItem())) player.clearActiveItem();
         restore(player);
     }
     public void clear() {
         requireMainThread();
         if (task != null) { task.cancel(); task = null; }
-        guns = List.of(); sessions.clear(); observedUses.clear(); pulses.clear();
+        guns = List.of(); hasNativeGuns = false;
+        sessions.clear(); observedUses.clear(); pulses.clear(); prepared.clear();
         for (Player player : Bukkit.getOnlinePlayers()) reset(player);
     }
     public void remove(AutoFireSpell spell) {
         requireMainThread();
         guns = guns.stream().filter(g -> g != spell).toList();
+        hasNativeGuns = guns.stream().anyMatch(g -> g.settings().inputMode() == AutoFireSettings.InputMode.NATIVE_USE);
         for (Player player : Bukkit.getOnlinePlayers()) {
-            Session session = sessions.get(player.getUniqueId());
-            if (session != null && session.gun == spell) reset(player);
+            if (inputGun(player.getUniqueId()) == spell) reset(player);
         }
         if (guns.isEmpty()) clear();
     }
@@ -174,8 +213,8 @@ public final class AutoFireManager implements Listener {
             int now = Bukkit.getCurrentTick();
             Pulse previous = pulses.get(id);
             if (previous != null && (previous.gun() != gun || (gun.settings().inputMode() == AutoFireSettings.InputMode.BUFFERED_CLICK
-                    && now - previous.tick() > BUFFER_TICKS))) {
-                stop(id); observedUses.remove(id); previous = null;
+                    ? now - previous.tick() > BUFFER_TICKS : !pulseAlive(event.getPlayer(), gun)))) {
+                discardInput(id); previous = null;
             }
             Pulse pulse = new Pulse(gun, now, previous == null ? new ArrayDeque<>() : previous.pending());
             if (gun.settings().inputMode() == AutoFireSettings.InputMode.BUFFERED_CLICK) pulse.refill(now);
@@ -199,21 +238,28 @@ public final class AutoFireManager implements Listener {
     }
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void rejectCastTime(SpellCastEvent event) {
-        if (event.getSpell() == invoking && event.getCaster().getUniqueId().equals(invokingPlayer) && event.getCastTime() > 0) {
+        if (invoking != null && event.getSpell() == invoking && event.getCaster() instanceof Player player
+                && isCastingFor(player.getUniqueId()) && event.getCastTime() > 0) {
             event.setSpellCastState(Spell.SpellCastState.CANCELLED); event.setCancelled(true);
         }
+    }
+    private AutoFireSpell inputGun(UUID id) {
+        Session session = sessions.get(id);
+        if (session != null) return session.gun;
+        Pulse pulse = pulses.get(id);
+        return pulse == null ? prepared.get(id) : pulse.gun();
     }
     @EventHandler(priority = EventPriority.MONITOR)
     public void attempting(SpellCastEvent event) {
         if (!Bukkit.isPrimaryThread() || !(event.getCaster() instanceof Player player)) return;
-        Session s = sessions.get(player.getUniqueId());
-        if (s != null && s.gun.settings().stopOnSpells().contains(event.getSpell().getInternalName().toLowerCase(Locale.ROOT))) stop(player.getUniqueId());
+        AutoFireSpell gun = inputGun(player.getUniqueId());
+        if (gun != null && gun.settings().stopOnSpells().contains(event.getSpell().getInternalName().toLowerCase(Locale.ROOT))) stop(player.getUniqueId());
     }
     @EventHandler(priority = EventPriority.MONITOR)
     public void buffEnd(BuffEndEvent event) {
         if (!Bukkit.isPrimaryThread() || !(event.getTarget() instanceof Player player)) return;
-        Session s = sessions.get(player.getUniqueId());
-        if (s != null && s.gun.settings().stopOnBuffEnd().contains(event.getBuffSpell().getInternalName().toLowerCase(Locale.ROOT))) stop(player.getUniqueId());
+        AutoFireSpell gun = inputGun(player.getUniqueId());
+        if (gun != null && gun.settings().stopOnBuffEnd().contains(event.getBuffSpell().getInternalName().toLowerCase(Locale.ROOT))) stop(player.getUniqueId());
     }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void held(PlayerItemHeldEvent e) { reset(e.getPlayer()); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void swap(PlayerSwapHandItemsEvent e) {

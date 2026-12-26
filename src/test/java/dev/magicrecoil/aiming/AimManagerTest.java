@@ -67,6 +67,14 @@ class AimManagerTest {
         @Override public void close() { bukkit.close(); }
     }
 
+    @Test void onlyAnOriginallyInfiniteSlownessCanBeRestoredAsInfinite() {
+        assertEquals(1, SlownessZoom.remainingDuration(5, 4));
+        assertEquals(0, SlownessZoom.remainingDuration(5, 5));
+        assertEquals(0, SlownessZoom.remainingDuration(5, 6));
+        assertEquals(0, SlownessZoom.remainingDuration(5, 30));
+        assertEquals(-1, SlownessZoom.remainingDuration(-1, 30));
+    }
+
     @Test void toggleRestoresOnlyOurModifierAndNeverOverwritesBaseSpeed() throws Exception {
         try (var f = new Fixture()) {
             var externalKey = new NamespacedKey("other", "buff");

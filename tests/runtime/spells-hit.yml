@@ -52,6 +52,12 @@ MR_AimKeep:
 MR_Fire:
   spell-class: .MultiSpell
   spells: ["MR_Hit(targeting=none)", MR_Recoil]
+MR_StopRecoil:
+  spell-class: dev.magicrecoil.spells.StopRecoilSpell
+  helper-spell: true
+MR_StoppedFire:
+  spell-class: .MultiSpell
+  spells: [MR_StopRecoil, "MR_Hit(targeting=none)", MR_Recoil]
 MR_Beam: &beam
   spell-class: dev.magicrecoil.spells.BeamHitSpell
   helper-spell: true
@@ -86,7 +92,13 @@ MR_FormulaBeam:
 MR_LimitedBeam:
   <<: *beam
   max-entities-hit: 2
-MR_SpreadBeam:
+MR_LongStepBeam:
+  <<: *beam
+  interval: 10.4
+  hit-radius: 0.15
+  vertical-hit-radius: 0.15
+  stop-on-hit-entity: true
+MR_SpreadBeam: &spreadBeam
   <<: *beam
   max-distance: 4
   interval: 1
@@ -102,6 +114,9 @@ MR_SpreadBeam:
       particle-name: flame
       count: 1
       speed: 0
+MR_SpreadBeamMovingSneak:
+  <<: *spreadBeam
+  sneak-as-stationary: false
 MR_FormulaProjectile:
   <<: *projectile
   spell-on-hit-entity: "MR_FormulaHit(targeting=entity_from_location)"

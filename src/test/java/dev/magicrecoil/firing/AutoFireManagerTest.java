@@ -42,6 +42,7 @@ class AutoFireManagerTest {
         Fixture() throws Exception {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
             bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(player));
+            bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             bukkit.when(Bukkit::getCurrentTick).thenAnswer(i -> tick.get());
             when(scheduler.runTaskTimer(eq(plugin), any(Runnable.class), eq(1L), eq(1L))).thenReturn(task);
@@ -181,6 +182,90 @@ class AutoFireManagerTest {
             f.click(); f.step(); f.step(); verify(f.fire, times(2)).hardCast(any());
         }
     }
+    @Test void reloadBetweenClickAndFirstTickBlocksThePendingBurstUntilRelease() throws Exception {
+        try (var f = new Fixture()) {
+            when(f.gun.settings()).thenReturn(settings("interval-ticks: 1\nstop-on-spells: [Reload]"));
+            var reload = mock(Spell.class);
+            when(reload.getInternalName()).thenReturn("Reload");
+            var event = mock(SpellCastEvent.class);
+            when(event.getCaster()).thenReturn(f.player);
+            when(event.getSpell()).thenReturn(reload);
+            f.click();
+            f.manager.attempting(event);
+            for (int i = 0; i < 10; i++) { f.click(); f.step(); }
+            verify(f.gun, never()).hardCast(any());
+            verify(f.fire, never()).hardCast(any());
+            for (int i = 0; i < 7; i++) f.step();
+            f.click(); f.step(); f.step();
+            verify(f.fire).hardCast(any());
+        }
+    }
+
+    @Test void explicitStopAlsoBlocksAClickBeforeTheSessionExists() throws Exception {
+        try (var f = new Fixture()) {
+            when(f.gun.settings()).thenReturn(settings("input-mode: REPEATED_CLICK"));
+            f.click();
+            f.manager.stop(f.id);
+            for (int i = 0; i < 8; i++) f.step();
+            verify(f.fire, never()).hardCast(any());
+            f.click(); f.step();
+            verify(f.fire).hardCast(any());
+        }
+    }
+
+    @Test void nativeStopBeforeFirstTickLatchesOnlyAnActualUse() throws Exception {
+        try (var f = new Fixture()) {
+            f.step();
+            f.using = true;
+            f.manager.stop(f.id);
+            f.step(); f.step();
+            verify(f.fire, never()).hardCast(any());
+            f.using = false;
+            f.step();
+            f.manager.stop(f.id);
+            f.using = true;
+            f.step();
+            verify(f.fire).hardCast(any());
+        }
+    }
+
+    @Test void briefItemMismatchCannotReplayTheOldClick() throws Exception {
+        try (var f = new Fixture()) {
+            when(f.gun.settings()).thenReturn(settings("interval-ticks: 1"));
+            f.click(); f.step(); f.step();
+            when(f.gun.matches(f.item)).thenReturn(false);
+            f.step();
+            when(f.gun.matches(f.item)).thenReturn(true);
+            for (int i = 0; i < 8; i++) f.step();
+            verify(f.gun).hardCast(any());
+            verify(f.fire).hardCast(any());
+        }
+    }
+
+    @Test void weaponChangedByTheStartSpellCannotFireFromTheOldItem() throws Exception {
+        try (var f = new Fixture()) {
+            var replacement = mock(ItemStack.class);
+            doAnswer(i -> {
+                f.manager.start(f.player, f.gun);
+                when(f.player.getInventory().getItemInMainHand()).thenReturn(replacement);
+                return new Spell.SpellCastResult(Spell.SpellCastState.NORMAL, Spell.PostCastAction.HANDLE_NORMALLY);
+            }).when(f.gun).hardCast(any());
+            f.using = true;
+            f.step();
+            verify(f.fire, never()).hardCast(any());
+        }
+    }
+
+    @Test void leavingNativeWeaponRestoresOnceWithoutScanningIdlePlayersEveryTick() throws Exception {
+        try (var f = new Fixture()) {
+            f.step();
+            clearInvocations(f.player.getInventory());
+            when(f.gun.matches(f.item)).thenReturn(false);
+            for (int i = 0; i < 10; i++) f.step();
+            verify(f.player.getInventory()).getContents();
+        }
+    }
+
     @Test void bufferedItemChangeDiscardsPendingOpportunities() throws Exception {
         try (var f = new Fixture()) {
             when(f.gun.settings()).thenReturn(settings("interval-ticks: 1"));

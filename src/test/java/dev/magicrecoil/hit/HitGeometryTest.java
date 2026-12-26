@@ -33,6 +33,20 @@ class HitGeometryTest {
         assertTrue(impact.position().getY() < target.getMaxY() - target.getHeight() * 0.25);
     }
 
+    @Test void highSpeedShotCanCrossTheEntireHeadBeforeTheNextSample() {
+        var impact = HitGeometry.projectileImpact(new Vector(0, 1.6, 8), new Vector(0, 1.6, 10.4),
+                new Vector(0, 0, 2.4), target, 0.2);
+        assertTrue(impact.precise());
+        assertEquals(9.7, impact.position().getZ(), 1e-8);
+        assertEquals(1.6, impact.position().getY(), 1e-8);
+    }
+
+    @Test void crossingBeyondTheSampleAndRadiusDoesNotCount() {
+        var impact = HitGeometry.projectileImpact(new Vector(0, 1.6, 8), new Vector(0, 1.6, 9),
+                new Vector(0, 0, 1), target, 0.2);
+        assertFalse(impact.precise());
+    }
+
     @Test void stationaryProjectileOverlappingABodyUsesTheKnownSample() {
         Vector sample = new Vector(0, 1, 10);
         var impact = HitGeometry.projectileImpact(sample, sample, new Vector(0, 0, 1), target, 0.2);

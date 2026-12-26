@@ -31,9 +31,10 @@ public final class HitGeometry {
         double length = segment.length();
         Vector direction = length > 1e-8 ? segment : incoming;
         if (direction.lengthSquared() > 1e-12) {
-            // The center can trigger a radius hit just before it reaches the real body box.
+            // The whole traveled segment counts, even if the sample is already past the far
+            // side of the body. Only the forward extension is limited to the collision radius.
             var intersection = bounds.rayTrace(previous, direction, length + radius + 1e-6);
-            if (intersection != null && (sampleInside || intersection.getHitPosition().distance(sample) <= radius + 1e-6)) {
+            if (intersection != null) {
                 return new Impact(intersection.getHitPosition(), true);
             }
         }

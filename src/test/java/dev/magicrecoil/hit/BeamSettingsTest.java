@@ -38,6 +38,16 @@ class BeamSettingsTest {
         assertEquals(new BeamSettings.Spread(0.1f, 0.1f), settings.spread(false, true));
     }
 
+    @Test void sneakOverrideIsABooleanOnTheBeamSpell() {
+        var config = new MemoryConfiguration();
+        config.set("beam-spread-by-state.moving", 0.2);
+        assertTrue(BeamSettings.from(config).movement().sneakAsStationary());
+        config.set("sneak-as-stationary", false);
+        assertFalse(BeamSettings.from(config).movement().sneakAsStationary());
+        config.set("sneak-as-stationary", "false");
+        assertThrows(IllegalArgumentException.class, () -> BeamSettings.from(config));
+    }
+
     @Test void rejectsInvalidLimitSpreadAndMissingAimReference() {
         var config = new MemoryConfiguration();
         config.set("max-entities-hit", 2.5);

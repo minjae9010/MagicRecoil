@@ -36,7 +36,9 @@ public final class AutoFireSpell extends InstantSpell {
         }
         return fireSpell != null;
     }
-    public boolean matches(ItemStack stack) { return item != null && item.equals(stack); }
+    public boolean matches(ItemStack stack) {
+        return item != null && stack != null && item.getType() == stack.getType() && item.equals(stack);
+    }
     @Override public CastResult cast(SpellData data) {
         var plugin = MagicRecoilPlugin.instance();
         if (!Bukkit.isPrimaryThread() || plugin == null || !plugin.isEnabled() || plugin.autoFireManager() == null

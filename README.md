@@ -10,7 +10,7 @@ MagicRecoil adds a custom `RecoilSpell`. Keep your projectile, ammunition, damag
 
 Start with **[Getting started](docs/en/getting-started.md)**. For missing yaw, open **[Troubleshooting](docs/en/troubleshooting.md)**; use the **[documentation map](docs/en/README.md)** or **[Wiki](https://github.com/minjae9010/MagicRecoil/wiki)** to browse all topics.
 
-The latest alpha stabilizes 1× aim transitions and documents decimal magnification. [v0.3.0-alpha.6 and setup](https://github.com/minjae9010/MagicRecoil/releases/tag/v0.3.0-alpha.6)
+The latest alpha treats sneaking as stationary by default and fixes queued shots during reload, Slowness restoration, and fast projectile impacts. [v0.3.0-alpha.7 and setup](https://github.com/minjae9010/MagicRecoil/releases/tag/v0.3.0-alpha.7)
 
 <!-- toc:start -->
 ## On this page
@@ -53,7 +53,7 @@ MyGun_Hit:
 
 For an existing particle projectile, set `spell-on-hit-entity: "MyGun_Hit(targeting=entity_from_location)"`. For instant shots, call `"MyGun_Hit(targeting=none)"` before recoil. Swimming/gliding players include their eye height in the head region; lower body hits remain bodyshots. Replace the prior damage callback to avoid double damage and keep recoil attached to successful firing. [Full guide](docs/en/hit-detection.md) · [complete YAML](examples/hit-integration.yml).
 
-Validation: **216 automated tests** and all **92 two-player PvP/pose cases passed**, including the four formerly failing swimming/gliding eye-height shots. Targets were real connected Player entities driven by headless clients; rendered models, human input, moving targets, latency and protection-plugin combinations remain acceptance checks. Full build/API checks and normal hit/aim/reload regressions are in [Testing](docs/en/testing.md).
+Validation: **258 automated tests** and all **92 two-player PvP/pose cases passed**, including the four formerly failing swimming/gliding eye-height shots. Targets were real connected Player entities driven by headless clients; rendered models, human input, moving targets, latency and protection-plugin combinations remain acceptance checks. Full build/API checks and normal hit/aim/reload regressions are in [Testing](docs/en/testing.md).
 
 ## Right-click fire and left-click zoom
 
@@ -68,7 +68,7 @@ Merge [right-click-paimon.yml](examples/right-click-paimon.yml) and [aim-paimon.
 
 Set `zoom.magnification` on the weapon's AimSpell for **1×–10× FOV zoom**, including decimal values such as `1.35`. [Setup and in-game comparison](docs/en/aim-and-input.md#optional-fov-zoom).
 
-The client FOV Effects setting controls the strength of zoom. At 0%, the view does not magnify. The current alpha passes 242 unit tests and the Paper ADS and hit integration checks. [Test evidence](docs/en/testing.md#scope-magnification-and-beam-validation).
+The client FOV Effects setting controls the strength of zoom. At 0%, the view does not magnify. The current alpha passes 258 unit tests and the Paper ADS and hit integration checks. [Test evidence](docs/en/testing.md#v030-alpha7-release-checks).
 
 ## First-person scopes
 
@@ -103,7 +103,7 @@ Version equality locks have been removed. Newer releases are accepted when the r
 
 ## Install
 
-1. Build the current `MagicRecoil-0.3.0-alpha.6.jar` below, or select a release with the required compatibility from [Releases](https://github.com/minjae9010/MagicRecoil/releases).
+1. Build the current `MagicRecoil-0.3.0-alpha.7.jar` below, or select a release with the required compatibility from [Releases](https://github.com/minjae9010/MagicRecoil/releases).
 2. Stop the server. Put the JAR in `plugins/` alongside MagicSpells. Do not place another copy inside `plugins/MagicSpells/`.
 3. Put the following spell in `plugins/MagicSpells/spells-recoil.yml`:
 
@@ -231,7 +231,7 @@ Install a JDK 21 and set `JAVA_HOME` to it. The first build needs internet acces
 .\gradlew.bat clean build
 ```
 
-Output: `build/libs/MagicRecoil-0.3.0-alpha.6.jar`. The `-sources.jar` is source code, not a server plugin. The plugin JAR does not bundle Paper, Minecraft, MagicSpells, ProtocolLib, or EffectLib. It declares Mojang mappings for Paper's runtime. `reobfJar` is not needed for this target.
+Output: `build/libs/MagicRecoil-0.3.0-alpha.7.jar`. The `-sources.jar` is source code, not a server plugin. The plugin JAR does not bundle Paper, Minecraft, MagicSpells, ProtocolLib, or EffectLib. It declares Mojang mappings for Paper's runtime. `reobfJar` is not needed for this target.
 
 `./gradlew test` runs automated tests; the HTML report is `build/reports/tests/test/index.html`. GitHub Actions builds and tests on Linux and Windows and uploads the plugin and source JARs. See [Development](docs/en/development.md).
 

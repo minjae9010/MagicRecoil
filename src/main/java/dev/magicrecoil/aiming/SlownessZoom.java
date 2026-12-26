@@ -70,8 +70,12 @@ public final class SlownessZoom {
     }
     private void restore(Player player, State state, int now) {
         if (state.previous == null || player.hasPotionEffect(PotionEffectType.SLOWNESS)) return;
-        int remaining = state.previous.isInfinite() ? PotionEffect.INFINITE_DURATION : state.previous.getDuration() - (now - state.started);
-        if (remaining > 0 || remaining == PotionEffect.INFINITE_DURATION) player.addPotionEffect(state.previous.withDuration(remaining));
+        int remaining = remainingDuration(state.previous.getDuration(), now - state.started);
+        if (remaining != 0) player.addPotionEffect(state.previous.withDuration(remaining));
+    }
+    static int remainingDuration(int duration, int elapsed) {
+        // A finite effect that expired one tick ago must never become INFINITE_DURATION (-1).
+        return duration == PotionEffect.INFINITE_DURATION ? duration : Math.max(0, duration - elapsed);
     }
     public void changed(EntityPotionEffectEvent event) {
         if (!(event.getEntity() instanceof Player player) || event.getModifiedType() != PotionEffectType.SLOWNESS || changing.contains(player.getUniqueId())) return;

@@ -10,7 +10,7 @@
 
 처음 사용하면 **[빠른 시작](docs/ko/getting-started.md)**부터 읽으세요. 수평 반동 문제는 **[증상별 진단](docs/ko/troubleshooting.md)**, 전체 문서 탐색은 **[문서 안내](docs/ko/README.md)** 또는 **[Wiki](https://github.com/minjae9010/MagicRecoil/wiki)**에서 시작할 수 있습니다.
 
-이번 알파 버전은 1배 조준 전환 시 시야각이 튀는 현상을 수정하고 소수 배율 사용법을 안내합니다. [v0.3.0-alpha.6 및 적용 방법](https://github.com/minjae9010/MagicRecoil/releases/tag/v0.3.0-alpha.6)
+이번 알파 버전에서는 웅크리기 중 이동해도 기본적으로 정지 반동과 탄퍼짐을 적용합니다. 재장전 직후의 잔여 발사, 감속 효과 복원, 빠른 탄의 명중 판정도 수정했습니다. [v0.3.0-alpha.7 및 적용 방법](https://github.com/minjae9010/MagicRecoil/releases/tag/v0.3.0-alpha.7)
 
 <!-- toc:start -->
 ## 목차
@@ -53,7 +53,7 @@ MyGun_Hit:
 
 기존 파티클 발사체에는 `spell-on-hit-entity: "MyGun_Hit(targeting=entity_from_location)"`를 연결합니다. 즉시 사격은 반동 전에 `"MyGun_Hit(targeting=none)"`를 실행합니다. 수영·활강 플레이어도 눈높이 명중은 헤드샷이며 아래쪽 몸통은 구분합니다. 피해 중복을 막도록 이전 데미지 콜백을 교체하고, 반동은 발사 성공 직후에 유지하세요. [전체 안내](docs/ko/hit-detection.md) · [완성 YAML 예제](examples/hit-integration.yml).
 
-**자동 테스트 216개와 두 플레이어 PvP·자세 검증 92개 모두 통과**했습니다. 이전에 실패한 수영·활강 눈높이 4개도 포함합니다. 실제 연결된 Player를 자동 클라이언트로 검사했으며, 렌더링·사람의 조작·이동 표적·지연·보호 플러그인 조합은 별도 검수가 필요합니다. 전체 빌드/API 검사와 일반 명중·조준·리로드 회귀 결과는 [테스트 문서](docs/ko/testing.md)에 있습니다.
+**자동 테스트 258개와 두 플레이어 PvP·자세 검증 92개 모두 통과**했습니다. 이전에 실패한 수영·활강 눈높이 4개도 포함합니다. 실제 연결된 Player를 자동 클라이언트로 검사했으며, 렌더링·사람의 조작·이동 표적·지연·보호 플러그인 조합은 별도 검수가 필요합니다. 전체 빌드/API 검사와 일반 명중·조준·리로드 회귀 결과는 [테스트 문서](docs/ko/testing.md)에 있습니다.
 
 ## 우클릭 연사와 좌클릭 줌
 
@@ -68,7 +68,7 @@ MyGun_Hit:
 
 무기의 AimSpell에 `zoom.magnification`을 지정하면 **1~10배 FOV 줌**을 적용할 수 있습니다. `1.35` 같은 소수 배율도 지원합니다. [적용 방법과 실제 게임 비교](docs/ko/aim-and-input.md#선택-fov-확대).
 
-클라이언트의 FOV 효과 설정에 따라 확대 강도가 달라집니다. 0%에서는 시야각이 그대로입니다. 이번 알파 버전은 단위 테스트 242개와 Paper 조준·명중 통합 테스트를 통과했습니다. [검증 결과](docs/ko/testing.md#스코프-배율과-빔-검증).
+클라이언트의 FOV 효과 설정에 따라 확대 강도가 달라집니다. 0%에서는 시야각이 그대로입니다. 이번 알파 버전은 단위 테스트 258개와 Paper 조준·명중 통합 테스트를 통과했습니다. [검증 결과](docs/ko/testing.md#v030-alpha7-배포-검증).
 
 ## 1인칭 스코프
 
@@ -103,7 +103,7 @@ FOV 효과를 100%로 두고 같은 위치에서 같은 표적을 조준했습�
 
 ## 설치
 
-1. 아래 방법으로 현재 `MagicRecoil-0.3.0-alpha.6.jar`를 빌드하거나, [Releases](https://github.com/minjae9010/MagicRecoil/releases)에서 필요한 호환 범위의 배포본을 선택합니다.
+1. 아래 방법으로 현재 `MagicRecoil-0.3.0-alpha.7.jar`를 빌드하거나, [Releases](https://github.com/minjae9010/MagicRecoil/releases)에서 필요한 호환 범위의 배포본을 선택합니다.
 2. 서버를 종료하고 MagicSpells와 함께 `plugins/`에 넣습니다. `plugins/MagicSpells/` 안에는 중복 JAR을 넣지 않습니다.
 3. `plugins/MagicSpells/spells-recoil.yml`에 다음 주문을 작성합니다.
 
@@ -233,7 +233,7 @@ JDK 21을 설치하고 `JAVA_HOME`을 설정합니다. 최초 빌드는 Gradle, 
 ./gradlew clean build
 ```
 
-설치할 파일은 `build/libs/MagicRecoil-0.3.0-alpha.6.jar`입니다. `-sources.jar`는 소스 배포용입니다. 완성 JAR에는 Paper, Minecraft, MagicSpells, ProtocolLib, EffectLib을 포함하지 않습니다. `./gradlew test`의 보고서는 `build/reports/tests/test/index.html`에 생성됩니다. GitHub Actions에서도 Linux와 Windows 빌드·테스트를 수행합니다.
+설치할 파일은 `build/libs/MagicRecoil-0.3.0-alpha.7.jar`입니다. `-sources.jar`는 소스 배포용입니다. 완성 JAR에는 Paper, Minecraft, MagicSpells, ProtocolLib, EffectLib을 포함하지 않습니다. `./gradlew test`의 보고서는 `build/reports/tests/test/index.html`에 생성됩니다. GitHub Actions에서도 Linux와 Windows 빌드·테스트를 수행합니다.
 
 ## 도입 전에 확인할 한계
 

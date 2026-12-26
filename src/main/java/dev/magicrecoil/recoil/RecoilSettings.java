@@ -1,5 +1,6 @@
 package dev.magicrecoil.recoil;
 
+import dev.magicrecoil.integration.MovementInput;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.ArrayList;
@@ -10,7 +11,7 @@ import java.util.Map;
 /** Immutable settings, validated once when MagicSpells constructs a spell. */
 public record RecoilSettings(
         double recoil, double vertical, double horizontal, double smoothness, double growth,
-        double movingRecoilMultiplier,
+        double movingRecoilMultiplier, MovementInput movement,
         long resetDelayMillis, RecoilPattern pattern, boolean autoReturn,
         double verticalMin, double verticalMax, double horizontalMin, double horizontalMax,
         double horizontalBias, double maxRecoil, double valorantMaxRise, double randomness, int steps,
@@ -80,7 +81,7 @@ public record RecoilSettings(
         }
         return new RecoilSettings(number(config, "recoil", 2.5), number(config, "vertical", 1),
                 number(config, "horizontal", 0.4), smoothness, number(config, "growth", 0.08),
-                number(config, "moving-recoil-multiplier", 1.5),
+                number(config, "moving-recoil-multiplier", 1.5), MovementInput.from(config),
                 integer(config, "reset-delay", 400), pattern, bool(config, "auto-return", false),
                 number(config, "vertical-min", 0), number(config, "vertical-max", 2),
                 number(config, "horizontal-min", -1), number(config, "horizontal-max", 1),
@@ -98,7 +99,7 @@ public record RecoilSettings(
         List<String> result = new ArrayList<>();
         for (Object entry : list) {
             if (!(entry instanceof String name) || name.isBlank()) throw new IllegalArgumentException(key + " needs nonempty spell names");
-            result.add(name.toLowerCase(Locale.ROOT));
+            result.add(name.trim().toLowerCase(Locale.ROOT));
         }
         return result;
     }

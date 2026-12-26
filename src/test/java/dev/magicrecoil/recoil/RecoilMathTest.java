@@ -217,6 +217,26 @@ class RecoilMathTest {
         assertTrue(recovery.finished(500_000_000));
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 20})
+    void largeRecoveryReturnsAllDeliveredRecoilWithoutExceedingTheTickLimit(int steps) throws Exception {
+        var config = settings("auto-return: true\npattern: vertical\ngrowth: 0\nrecoil: 40\nmax-recoil: 45\nrecoil-steps: " + steps);
+        var session = new RecoilSession("ar", config);
+        for (int i = 0; i < 2; i++) {
+            session.shoot(0, random);
+            for (int j = 0; j < steps; j++) session.recordApplied(session.next(0));
+        }
+        long now = 500_000_000;
+        double pitch = 0;
+        for (int i = 0; i < ImpulseBuffer.CAPACITY && !session.finished(now); i++) {
+            var delta = session.next(now);
+            assertTrue(Math.hypot(delta.yaw(), delta.pitch()) <= ImpulseBuffer.MAX_TICK_DEGREES);
+            pitch += delta.pitch();
+        }
+        assertTrue(session.finished(now));
+        assertEquals(80, pitch, 1e-7);
+    }
+
     @Test void rejectsNonfiniteRotations() {
         assertThrows(IllegalArgumentException.class, () -> new RotationDelta(Double.NaN, 0));
         assertThrows(IllegalArgumentException.class, () -> new RotationDelta(0, Double.POSITIVE_INFINITY));

@@ -67,6 +67,7 @@ MyGun_Beam:
   stop-on-hit-entity: false
   max-entities-hit: 2
   stop-on-hit-ground: true
+  sneak-as-stationary: true
   beam-spread-by-state:
     aim-spell: MyGun_Aim
     aimed: 0
@@ -80,7 +81,8 @@ MyGun_Beam:
 파이먼 전체 구성은 [빔 연동 YAML](../../examples/spells-paimon-beam.yml)을 참고하세요.
 
 - `max-entities-hit`의 기본값 `0`은 무제한입니다. 양수는 대상 조건을 통과하고 취소되지 않은 서로 다른 대상의 수를 발사당 제한합니다. `stop-on-hit-entity: true`는 여전히 첫 대상에서 빔을 멈춥니다. 진행·지면 충돌·종료 효과는 마지막 명중 대상 뒤에서도 실행될 수 있습니다.
-- `beam-spread-by-state`는 선택 설정입니다. `aim-spell`에는 이 무기의 `AimSpell` 이름을 지정합니다. 발사 순간 전후좌우 입력이 있으면 조준 중에도 `moving`을 우선합니다. `moving`을 생략하면 조준 상태에 따라 `aimed` 또는 `unaimed`를 사용합니다. 숫자 하나로 두 축을 설정하거나 `horizontal`과 `vertical`을 지정하세요. `0`은 해당 축의 탄퍼짐을 끕니다. 선택된 상태의 설정을 생략했거나 플레이어가 아닌 시전자라면 MagicSpells의 기본 `beam-spread`와 축별 설정을 사용하며, 기존 수식도 평가합니다. 수치의 체감은 빔의 `interval`에 따라서도 달라집니다.
+- `sneak-as-stationary`는 빔 주문에서 `beam-spread-by-state`와 같은 깊이에 설정합니다. 기본값 `true`면 웅크리기(기본 Shift) 중 방향키를 눌러도 평소에는 `unaimed`, 이미 조준 중이면 `aimed`를 사용합니다. `false`면 웅크린 채 방향키를 누를 때 `moving`을 사용합니다. Shift만 누르면 두 설정 모두 정지로 판정합니다. 반동은 `RecoilSpell`에서 같은 옵션으로 따로 설정합니다.
+- `beam-spread-by-state`는 선택 설정입니다. `aim-spell`에는 이 무기의 `AimSpell` 이름을 지정합니다. 발사 순간 전후좌우 입력으로 이동 판정을 받으면 조준 중에도 `moving`을 우선합니다. `moving`을 생략하면 조준 상태에 따라 `aimed` 또는 `unaimed`를 사용합니다. 숫자 하나로 두 축을 설정하거나 `horizontal`과 `vertical`을 지정하세요. `0`은 해당 축의 탄퍼짐을 끕니다. 선택된 상태의 설정을 생략했거나 플레이어가 아닌 시전자라면 MagicSpells의 기본 `beam-spread`와 축별 설정을 사용하며, 기존 수식도 평가합니다. 수치의 체감은 빔의 `interval`에 따라서도 달라집니다.
 
 ## 방향과 헤드샷 규칙
 

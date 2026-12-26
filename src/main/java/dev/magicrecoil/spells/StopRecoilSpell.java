@@ -18,6 +18,7 @@ public final class StopRecoilSpell extends InstantSpell {
         if (!Bukkit.isPrimaryThread() || plugin == null || !plugin.isEnabled() || plugin.manager() == null
                 || !(data.caster() instanceof Player player)) return new CastResult(PostCastAction.ALREADY_HANDLED, data);
         plugin.reset(player.getUniqueId());
+        plugin.successGate().block(player.getUniqueId(), Bukkit.getCurrentTick());
         return new CastResult(PostCastAction.HANDLE_NORMALLY, data);
     }
 }

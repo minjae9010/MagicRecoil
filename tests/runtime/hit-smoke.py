@@ -106,10 +106,15 @@ def check_speed(label, expected):
     wait_for(f'[Server] MR_ASSERT_{label}_PASS', offset, 5)
     print('PASS ' + label, flush=True)
 
-def check_spread(label, horizontal, vertical):
+def move(keys):
+    client.stdin.write(f'move {keys}\n')
+    client.stdin.flush()
+    time.sleep(.3)
+
+def check_spread(label, horizontal, vertical, spell='MR_SpreadBeam'):
     packet_log = server / 'packets.jsonl'
     before = len(packet_log.read_text(encoding='utf-8').splitlines())
-    command('ms cast as RecoilProbe MR_SpreadBeam')
+    command(f'ms cast as RecoilProbe {spell}')
     time.sleep(.6)
     particles = [packet for packet in map(json.loads, packet_log.read_text(encoding='utf-8').splitlines()[before:])
                  if packet['event'] == 'particle']
@@ -170,6 +175,14 @@ try:
     rotations = [p for p in packets if p['event'] == 'rotation']
     assert len(rotations) == 6, rotations
     print('PASS recoil_on_wall_and_miss (6 rotation packets)', flush=True)
+    setup()
+    command('ms cast as RecoilProbe MR_StoppedFire')
+    time.sleep(.6)
+    check('explicit_stop_still_allows_hit', (7998, 8002), {'hit': 1, 'head': 1, 'back': 1})
+    after_stop = [p for p in map(json.loads, (server / 'packets.jsonl').read_text().splitlines())
+                  if p['event'] == 'rotation']
+    assert len(after_stop) == len(rotations), after_stop
+    print('PASS explicit_stop_blocks_same_tick_recoil', flush=True)
     setup()
     command('ms cast as RecoilProbe MR_Projectile')
     time.sleep(.2)
@@ -236,6 +249,11 @@ try:
     command('ms cast as RecoilProbe MR_Beam')
     time.sleep(.6)
     check('beam_head_on_first_step', (7998, 8002), {'hit': 1, 'head': 1, 'back': 1})
+    # The first sample is 0.1 blocks beyond the far face of the villager's head.
+    setup()
+    command('ms cast as RecoilProbe MR_LongStepBeam')
+    time.sleep(.6)
+    check('beam_entry_before_far_side_sample', (7998, 8002), {'hit': 1, 'head': 1, 'back': 1})
     setup()
     command('tp RecoilProbe 0.95 -60 -5.5 0 0')
     command('ms cast as RecoilProbe MR_Beam')
@@ -272,13 +290,20 @@ try:
 
     command('kill @e[tag=MRTarget]')
     check_spread('beam_unaimed_horizontal_spread', horizontal=True, vertical=False)
+    move('shift')
+    check_spread('beam_shift_alone_unaimed', horizontal=True, vertical=False)
+    check_spread('beam_shift_alone_with_override_off', horizontal=True, vertical=False, spell='MR_SpreadBeamMovingSneak')
+    move('forward shift')
+    check_spread('beam_sneaking_unaimed', horizontal=True, vertical=False)
+    check_spread('beam_sneaking_with_override_off', horizontal=False, vertical=True, spell='MR_SpreadBeamMovingSneak')
+    move('stop')
     command('ms cast as RecoilProbe MR_Aim')
     check_spread('beam_stationary_aim_zero_spread', horizontal=False, vertical=False)
-    client.stdin.write('move forward\n'); client.stdin.flush()
-    time.sleep(.3)
+    move('forward shift')
+    check_spread('beam_sneaking_keeps_aim', horizontal=False, vertical=False)
+    move('forward')
     check_spread('beam_moving_aim_uses_vertical_spread', horizontal=False, vertical=True)
-    client.stdin.write('move stop\n'); client.stdin.flush()
-    time.sleep(.3)
+    move('stop')
     check_spread('beam_released_input_restores_aim_spread', horizontal=False, vertical=False)
     assert 'NoSuchMethodError' not in output() and 'NoClassDefFoundError' not in output(), output()[-6000:]
     print('ALL HIT RUNTIME CHECKS PASSED', flush=True)
